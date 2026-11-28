@@ -31,6 +31,7 @@ function v3Gate(snap, sec, k, src, t, ag, plan, v, com) {
       return skip(`${why} — skipped (a dust sell was simulated first; no money spent)`, "probe", 86400) } }
   if (MN.finger && m.fps.length) { const fp = v3fp(snap, sec); let best = null, bs = 0; for (const x of m.fps) { const s = v3sim(fp, x.fp); if (s > bs) { bs = s; best = x } }
     if (best && bs >= (+MN.fingerSim || 0.8)) { m.hits.finger++; return skip(`Looks ${Math.round(bs * 100)}% like ${best.sym}, a coin that blocked sells: skipped`, "fingerprint", 3600) } }
+  if (MN.ageSkip && snap.ageMin != null && snap.ageMin >= 60 && snap.ageMin < 360) return skip("Coin is 1–6 hours old (the weakest age group in testing): skipped", "coin age", 600);   // V10 M1
   if (MN.sameCoin) { const h = m.v3s.held[addr]; if (h && h.n >= 2) { m.hits.same++; return skip(`Already held by ${h.n} desks: skipped (same-coin guard)`, "same coin", 1800) }
     if (h && m.v3s.bal && h.usd > m.v3s.bal * (+MN.sameCoinPct || 5) / 100) { m.hits.same++; return skip(`Exposure to this coin is already ${fmt(h.usd)}: skipped`, "same coin", 1800) } }
   if ((MN.loserKeys && MN.loserKeys.length) || (MN.loserSkip && MN.loserSkip.length)) { const ab = snap.ageMin == null ? "?" : snap.ageMin < 60 ? "<1h" : snap.ageMin < 360 ? "1–6h" : snap.ageMin < 1440 ? "6–24h" : ">24h", key = ag.id + "|" + ab;   // T3 loser filter (trained on seeds 424242 + 777 only)
