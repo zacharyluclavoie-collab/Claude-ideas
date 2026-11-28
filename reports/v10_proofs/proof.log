@@ -1,0 +1,11 @@
+s25 s424242                profit   6241.83 | trades  1567 | win 59% | exp 3.898 | PF 2.63 | maxDD 72.29 | fees 26.99 | write-offs 1 (-48.37) | block loss -48.37 | probe skips 5 mem 1 fp 5 | largest -48.37 WHALEAI3 writeoff_unsellable | ident 0 | 1483 s
+s25 s777                   profit   6887.25 | trades  1736 | win 59% | exp 3.918 | PF 2.62 | maxDD 77.56 | fees 31.24 | write-offs 0 (0.00) | block loss -8.35 | probe skips 7 mem 3 fp 25 | largest -28.32 LAMBOPRO stop_loss | ident 0 | 1487 s
+age s777                   profit   5909.04 | trades  1734 | win 60% | exp 3.351 | PF 2.68 | maxDD 43.49 | fees 28.10 | write-offs 0 (0.00) | block loss 0.00 | probe skips 8 mem 2 fp 14 | largest -20.40 TOSHICOIN stop_loss | ident 0 | 1499 s
+age s424242                profit   6670.19 | trades  1734 | win 61% | exp 3.788 | PF 2.92 | maxDD 52.77 | fees 27.23 | write-offs 0 (0.00) | block loss 0.00 | probe skips 5 mem 0 fp 4 | largest -20.85 PNUTMAX stop_loss | ident 0 | 1511 s
+s25 s31337                 profit   6460.29 | trades  1589 | win 61% | exp 3.980 | PF 2.73 | maxDD 89.16 | fees 27.87 | write-offs 0 (0.00) | block loss 0.00 | probe skips 4 mem 0 fp 0 | largest -64.39 WIFMAX EMERGENCY: liquidity down 96% vs entry | ident 0 | 1443 s
+age s31337                 profit   5482.03 | trades  1629 | win 60% | exp 3.334 | PF 2.65 | maxDD 123.88 | fees 22.99 | write-offs 0 (0.00) | block loss 0.00 | probe skips 7 mem 0 fp 21 | largest -69.37 WIFMAX EMERGENCY: liquidity down 96% vs entry | ident 0 | 1428 s
+s25 s9001                  profit   6707.35 | trades  1688 | win 58% | exp 3.899 | PF 2.62 | maxDD 88.74 | fees 28.46 | write-offs 0 (0.00) | block loss 0.00 | probe skips 4 mem 0 fp 0 | largest -28.26 SHIBFI stop_loss | ident 0 | 1460 s
+VERDICT S25: 2 wins, 2 losses → KILL
+age s9001                  profit   5335.25 | trades  1524 | win 59% | exp 3.475 | PF 2.78 | maxDD 45.47 | fees 20.08 | write-offs 0 (0.00) | block loss 0.00 | probe skips 5 mem 0 fp 1 | largest -19.26 BEARGPT stop_loss | ident 0 | 1454 s
+VERDICT AGE: 1 wins, 3 losses → KILL
+ALL_DONE
