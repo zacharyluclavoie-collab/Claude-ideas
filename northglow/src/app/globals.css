@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #101114;
+  --color-ink-2: #17181c;
+  --color-ink-3: #22242a;
+  --color-mist: #f4f5f7;
+  --color-silver: #c9ccd3;
+  --color-silver-2: #8d919b;
+  --color-amber: #ffd78a;
+  --color-amber-2: #ffc35c;
+  --color-amber-deep: #e9a23b;
+  /* amber for text on light backgrounds (WCAG AA on white and mist) */
+  --color-amber-ink: #94600f;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-glow: 0 0 40px -6px rgb(255 215 138 / 0.55);
+  --shadow-card: 0 1px 2px rgb(16 17 20 / 0.04), 0 8px 30px -12px rgb(16 17 20 / 0.14);
+}
+
+:root {
+  color-scheme: light;
+  --header-h: 64px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 12px);
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+::selection { background: var(--color-amber); color: var(--color-ink); }
+
+:focus-visible {
+  outline: 2px solid var(--color-amber-deep);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+  @media (min-width: 768px) {
+    .container-x { padding-inline: 32px; }
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    font-weight: 600;
+  }
+
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+
+  .glass {
+    background: rgb(255 255 255 / 0.72);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+  }
+  .glass-dark {
+    background: rgb(16 17 20 / 0.66);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+  }
+
+  .silver-text {
+    background: linear-gradient(180deg, #ffffff 0%, #c9ccd3 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .amber-text {
+    background: linear-gradient(100deg, #ffe7b5 0%, #ffd78a 45%, #f3b257 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hairline { border-color: rgb(16 17 20 / 0.08); }
+  .hairline-dark { border-color: rgb(255 255 255 / 0.1); }
+
+  .prose-policy h2 { font-size: 1.25rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 0.75rem; letter-spacing: -0.01em; }
+  .prose-policy h3 { font-size: 1.05rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+  .prose-policy p, .prose-policy li { color: rgb(16 17 20 / 0.72); line-height: 1.75; }
+  .prose-policy p + p { margin-top: 0.9rem; }
+  .prose-policy ul { list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; }
+  .prose-policy li + li { margin-top: 0.35rem; }
+  .prose-policy a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-amber-deep); }
+}
+
+/* Ambient light drift used by hero and dark sections (GPU: transform/opacity only). */
+@keyframes ng-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(2%, -3%, 0) scale(1.06); opacity: 1; }
+}
+@keyframes ng-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@keyframes ng-ping {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes ng-shimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+.anim-drift { animation: ng-drift 14s ease-in-out infinite; will-change: transform, opacity; }
+.anim-breathe { animation: ng-breathe 5s ease-in-out infinite; }
+.anim-ping { animation: ng-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; transform-origin: center; transform-box: fill-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-drift, .anim-breathe, .anim-ping { animation: none !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+@keyframes ng-light-on {
+  0% { opacity: 0; }
+  35% { opacity: 0.35; }
+  45% { opacity: 0.15; }
+  100% { opacity: 1; }
+}
+@keyframes ng-amb-on {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.ng-stair-light { animation: ng-light-on 0.9s var(--ease-out-expo) both; }
+.ng-stair-amb { animation: ng-amb-on 2.4s ease-out 0.9s both; }
+@media (prefers-reduced-motion: reduce) {
+  .ng-stair-light, .ng-stair-amb { animation: none !important; }
+}
+
+/* Page transition: CSS so content is visible before hydration. */
+@keyframes ng-page { from { opacity: 0.001; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+.ng-page { animation: ng-page 0.5s var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: reduce) { .ng-page { animation: none !important; } }
+
+/* Hero entrance: CSS so it runs before hydration (protects LCP). */
+@keyframes ng-rise { from { opacity: 0; transform: translate3d(0, 22px, 0); } to { opacity: 1; transform: none; } }
+@keyframes ng-word { from { transform: translate3d(0, 105%, 0); } to { transform: none; } }
+@keyframes ng-lift { from { transform: translate3d(0, 14px, 0); } to { transform: none; } }
+@keyframes ng-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ng-stage { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
+.ng-rise { animation: ng-rise 0.9s var(--ease-out-expo) both; }
+.ng-word { display: inline-block; animation: ng-word 0.9s var(--ease-out-expo) both; }
+.ng-lift { animation: ng-lift 0.9s var(--ease-out-expo) both; }
+.ng-fade { animation: ng-fade 2.4s ease-out both; }
+.ng-stage { animation: ng-stage 1.4s var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ng-rise, .ng-word, .ng-lift, .ng-fade, .ng-stage { animation: none !important; }
+}
+
+body { padding-bottom: var(--sticky-h, 0px); transition: padding-bottom 0.4s var(--ease-out-expo); }
