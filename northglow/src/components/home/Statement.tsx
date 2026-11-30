@@ -11,7 +11,7 @@ export function Statement() {
         </p>
         <Reveal delay={0.3}>
           <p className="mx-auto mt-8 max-w-xl text-[17px] leading-relaxed text-ink/60">
-            {store.productName} is a rechargeable LED light bar with a built-in motion sensor. Mount it magnetically, charge it with USB-C, and let it do the rest.
+            {store.productName} is a rechargeable LED light bar with a built-in motion sensor and 3 colour temperatures. It snaps onto a magnetic mount, pulls off to charge over USB-C, and needs no wiring or drilling.
           </p>
         </Reveal>
       </div>

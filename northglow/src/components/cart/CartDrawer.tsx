@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useStore } from "@/components/providers/StoreProvider";
-import { CartLines, EmptyCart, OrderSummary, UpsellCard } from "./CartParts";
+import { CartLines, EmptyCart, FreeShippingProgress, OrderSummary, UpsellCard } from "./CartParts";
 import { IconClose, IconLock } from "@/components/ui/Icons";
 import { buttonClass, Sheen } from "@/components/ui/Button";
 
@@ -96,6 +96,7 @@ export function CartDrawer() {
             ) : (
               <>
                 <div className="flex-1 overflow-y-auto overscroll-contain px-6">
+                  <div className="pt-2"><FreeShippingProgress /></div>
                   <CartLines compact />
                   <div className="pb-6">
                     <UpsellCard variant="compact" />

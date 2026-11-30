@@ -35,7 +35,7 @@ export const store = {
   tagline: "Light That Knows When You Need It.",
   supportingHeadline: "Transform dark spaces into beautifully illuminated spaces. Automatically.",
   seoDescription:
-    "NorthGlow GlowBar is a rechargeable USB-C motion-sensor LED light bar with magnetic installation. No wiring. Made for stairs, closets, cabinets and hallways.",
+    "NorthGlow GlowBar is a rechargeable USB-C motion-sensor LED light bar with 3 colour temperatures and magnetic snap-off charging. No wiring, no drills. Made for stairs, closets, cabinets and hallways.",
 
   bundles: [
     {
@@ -52,7 +52,7 @@ export const store = {
       units: 3,
       fallbackPrice: 44.99,
       shopifyVariantTitle: "Triple Pack",
-      tagline: "Closet, cabinet and hallway",
+      tagline: "Closet, cabinets and hallway",
     },
     {
       id: "six",
@@ -61,7 +61,7 @@ export const store = {
       fallbackPrice: 74.99,
       shopifyVariantTitle: "Six Pack",
       recommended: true,
-      tagline: "Light up a full staircase or kitchen",
+      tagline: "Best value for a whole staircase",
     },
   ] satisfies BundleConfig[],
 
@@ -86,7 +86,7 @@ export const store = {
     batteryLife: null as string | null,
     chargeTime: null as string | null,
     brightness: null as string | null,
-    colorTemperature: null as string | null,
+    colorTemperature: "3 selectable settings" as string | null,
     detectionRange: null as string | null,
     detectionAngle: null as string | null,
     autoOffDelay: null as string | null,
@@ -97,9 +97,15 @@ export const store = {
     warranty: null as string | null,
   },
 
+  /** Specs shown as "Confirmed at launch" until verified (never guessed). */
+  pendingSpecs: ["batteryLife", "brightness", "detectionRange"] as const,
+
+  /** Order subtotal (CAD) for free shipping. Must match the shipping rate set in Shopify. */
+  freeShippingThreshold: 50,
+
   /** Policy values. Review each with your business before launch. */
   policies: {
-    deliveryWindow: "7–15 days",
+    deliveryWindow: "7–15 business days",
     processingTime: "1–3 business days",
     returnWindowDays: 30,
     refundProcessingDays: "5–10 business days",
@@ -114,7 +120,7 @@ export const specLabels: Record<keyof typeof store.specs, string> = {
   batteryLife: "Battery life",
   chargeTime: "Charge time",
   brightness: "Brightness",
-  colorTemperature: "Colour temperature",
+  colorTemperature: "Colour temperatures",
   detectionRange: "Detection range",
   detectionAngle: "Detection angle",
   autoOffDelay: "Auto-off delay",

@@ -5,7 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { bundleSavings, formatMoney } from "@/lib/money";
 import { IconCheck } from "@/components/ui/Icons";
-import type { BundleId } from "@/config/store";
+import { store, type BundleId } from "@/config/store";
 
 function BarStack({ units, active }: { units: number; active: boolean }) {
   const shown = Math.min(units, 6);
@@ -61,7 +61,7 @@ export function BundleSelector({ source = "product", dark = false }: { source?: 
               >
                 {b.recommended && (
                   <span className="absolute left-4 top-0 rounded-b-xl bg-amber px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-ink sm:left-5">
-                    MOST POPULAR
+                    BEST VALUE
                   </span>
                 )}
                 <span
@@ -86,6 +86,7 @@ export function BundleSelector({ source = "product", dark = false }: { source?: 
                   <span className={`block text-sm ${dark ? "text-white/55" : "text-ink/60"}`}>
                     {b.units} {b.units === 1 ? "GlowBar" : "GlowBars"}
                     {b.units > 1 && <> · {formatMoney(s.perUnit)} each</>}
+                    {b.price >= store.freeShippingThreshold && <span className={`block text-xs font-semibold ${dark ? "text-amber" : "text-amber-ink"}`}>Ships free</span>}
                   </span>
                   {!b.available && <span className="mt-0.5 block text-xs font-semibold text-red-600">Out of stock</span>}
                 </span>

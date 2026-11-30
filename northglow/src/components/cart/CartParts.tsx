@@ -13,12 +13,13 @@ import { AnimatedPrice } from "@/components/ui/AnimatedPrice";
 import { IconPlus, IconTrash, IconTruck } from "@/components/ui/Icons";
 import { formatMoney } from "@/lib/money";
 import { track } from "@/lib/analytics";
+import { media } from "@/lib/media";
 
 export function LineThumb({ line }: { line: ResolvedLine }) {
   if (line.id === "upsell") return <HandWarmerThumb image={"image" in line.offer ? line.offer.image : undefined} />;
   return (
-    <div className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-b from-ink-3 to-ink">
-      <GlowBarGraphic className="w-[86%]" />
+    <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-ink">
+      <Image src={media.heroProduct.src} alt="" fill sizes="80px" className="object-cover object-[45%_50%]" />
       {line.units > 1 && (
         <span className="absolute bottom-1.5 right-1.5 rounded-full bg-amber px-1.5 py-px text-[10px] font-bold text-ink">×{line.units}</span>
       )}
@@ -200,6 +201,35 @@ export function UpsellCard({ variant = "light" }: { variant?: "light" | "compact
   );
 }
 
+/** Honest progress toward the free-shipping threshold (no timers, no pressure). */
+export function FreeShippingProgress() {
+  const { subtotal, lines } = useStore();
+  if (!lines.length) return null;
+  const t = store.freeShippingThreshold;
+  const left = Math.max(0, t - subtotal);
+  const pct = Math.min(100, (subtotal / t) * 100);
+  return (
+    <div className="rounded-2xl bg-mist px-4 py-3">
+      <p className="flex items-center gap-2 text-xs font-medium text-ink/70">
+        <IconTruck className="size-4 shrink-0" />
+        {left > 0 ? (
+          <span>
+            Add <strong className="text-ink">{formatMoney(left)}</strong> for free shipping (orders over {formatMoney(t)})
+          </span>
+        ) : (
+          <span className="text-ink">Your order ships free</span>
+        )}
+      </p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
+        <div
+          className="h-full origin-left rounded-full bg-gradient-to-r from-amber-deep to-amber transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ transform: `scaleX(${pct / 100})` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function OrderSummary({ showShippingNote = true }: { showShippingNote?: boolean }) {
   const { subtotal, savings } = useStore();
   return (
@@ -212,7 +242,7 @@ export function OrderSummary({ showShippingNote = true }: { showShippingNote?: b
       )}
       <div className="flex justify-between text-ink/60">
         <span>Shipping</span>
-        <span>Calculated at checkout</span>
+        {subtotal >= store.freeShippingThreshold ? <span className="font-semibold text-ink">Free</span> : <span>Calculated at checkout</span>}
       </div>
       <div className="flex justify-between text-ink/60">
         <span>Taxes</span>

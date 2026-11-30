@@ -46,7 +46,9 @@ Copy `.env.example` to `.env.local` (or set the same variables on your host). Ea
 
 - **Product specifications** (battery life, charge time, brightness, colour temperature, detection range, dimensions, what's in the box, warranty, etc.) live in `store.specs` in `src/config/store.ts`. They are all `null`, and a `null` spec is never shown. Fill them in only once verified with the manufacturer; a specification table then appears on the product page.
 - **Policy values** in `store.policies`: delivery window (7–15 days, as briefed), processing time (1–3 business days), return window (30 days), refund timing, ship-to country (Canada), legal entity name and governing law (Ontario). The policy pages also state who pays return shipping and how partial bundle returns are refunded. These are sensible defaults, not facts about your business; review them, ideally with a lawyer.
-- **Photography.** There is no real product photography yet, so the gallery, hero and demos use SVG illustrations drawn in code, labelled as illustrations. No stock photos are used. Upload real photos to the Shopify product and they lead the gallery automatically.
+- **Photography and video** live in `public/media` (wired up in `src/lib/media.ts`): a studio product shot, stairs, kitchen and closet/hallway scenes, and a muted looping stairs demo video (lazy-loaded). Lifestyle shots carry a small "Lifestyle imagery" caption; the before/after slider's lights-off side is a simulated, darkened copy of the kitchen photo and says so. The magnet, USB-C and sensor diagrams remain labelled illustrations. Photos uploaded to the Shopify product appear first in the gallery.
+- **Free shipping over CA$50** is shown in the cart, bundle selector and policies (`store.freeShippingThreshold`). Create the matching free-shipping rate in Shopify so checkout agrees with the site.
+- **Pending specs:** battery life, brightness and detection range display "Confirmed at launch" (`store.pendingSpecs`) until you fill in verified values. "3 colour temperatures" is shown because you supplied it.
 
 ## How it's built
 
@@ -60,6 +62,6 @@ Copy `.env.example` to `.env.local` (or set the same variables on your host). Ea
 
 Production build passes with no TypeScript errors. The end-to-end script (`tests/e2e.cjs`) checks bundle selection, add to cart, quantity changes, bundle swapping in the cart, totals, Escape closing the drawer, cart persistence after reload, the sticky bar appearing and hiding, cart and checkout pages, checkout being disabled (and the API returning 503) in preview mode, removal to the empty state, every internal link returning 200, the FAQ accordion, the contact form's not-connected state, mobile menu navigation, and broken images. Pages were screenshotted at 390px, 820px and 1440px with no horizontal overflow and no console errors.
 
-Lighthouse (mobile, local production server): homepage performance 92, product page 96, accessibility 100, best practices 100, SEO 100. Real-world scores depend on hosting; deploy on a CDN-backed host such as Vercel.
+Lighthouse (mobile, local production server, with photos and video): homepage performance 94–95, product page 94–96, accessibility 100, best practices 100, SEO 100. Real-world scores depend on hosting; deploy on a CDN-backed host such as Vercel.
 
 The live Shopify checkout, Judge.me, Resend and analytics integrations could not be exercised without accounts and keys; test them end to end once connected, including a real test order.

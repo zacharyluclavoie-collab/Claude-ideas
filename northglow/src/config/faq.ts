@@ -14,11 +14,19 @@ export const faqs: Faq[] = [
   },
   {
     q: "Does it require wiring?",
-    a: "No. GlowBar runs on its own rechargeable battery, so there’s no hard-wiring, no outlet and no electrician needed.",
+    a: "No. GlowBar runs on its own rechargeable battery, so there’s no hard-wiring, no outlet, no drilling and no electrician needed.",
   },
   {
     q: "How do I recharge it?",
-    a: "Detach GlowBar from its magnetic mount and connect it to a USB-C cable and a USB power source. When it’s charged, place it back on the mount.",
+    a: "Snap GlowBar off its magnetic mount and connect it to a USB-C cable and a USB power source. When it’s charged, snap it back on.",
+  },
+  {
+    q: "What colour temperatures does it have?",
+    a: "GlowBar has 3 colour temperatures, so you can choose a warmer or cooler tone for each space. Exact values are confirmed at launch.",
+  },
+  {
+    q: "How long does the battery last?",
+    a: "Battery life depends on how often the light is triggered and the setting you use. We’ll publish confirmed battery, brightness and detection-range specifications at launch rather than estimate them now.",
   },
   {
     q: "How is it installed?",
@@ -30,7 +38,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "How long does shipping take?",
-    a: `Orders are usually processed within ${p.processingTime}. Estimated delivery is ${p.deliveryWindow}. Actual delivery times depend on the shipping method and your destination, and the options available for your address are shown at checkout.`,
+    a: `Orders are usually processed within ${p.processingTime}. Estimated delivery is ${p.deliveryWindow}. Actual delivery times depend on the shipping method and your destination. Shipping is free on orders over CA$${store.freeShippingThreshold}. We can’t guarantee delivery by a specific date, including holidays such as Christmas, so please order early.`,
   },
   {
     q: "Can I track my order?",

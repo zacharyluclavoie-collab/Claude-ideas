@@ -9,8 +9,9 @@ import { useStore } from "@/components/providers/StoreProvider";
 import { BundleSelector } from "./BundleSelector";
 import { Button } from "@/components/ui/Button";
 import { AnimatedPrice } from "@/components/ui/AnimatedPrice";
-import { GlowBarGraphic } from "@/components/art/GlowBar";
-import { IconCart, IconLock, IconReturn, IconTruck } from "@/components/ui/Icons";
+import Image from "next/image";
+import { IconCart, IconClock, IconReturn, IconTruck } from "@/components/ui/Icons";
+import { media } from "@/lib/media";
 import { bundleSavings, formatMoney } from "@/lib/money";
 import { store } from "@/config/store";
 
@@ -55,8 +56,8 @@ export function AddToCartButton({ className = "", size = "lg" as "lg" | "md", la
 
 export function TrustRow({ dark = false }: { dark?: boolean }) {
   const items = [
-    { icon: IconLock, text: "Secure checkout" },
-    { icon: IconTruck, text: `Est. delivery ${store.policies.deliveryWindow}` },
+    { icon: IconTruck, text: `Free shipping over ${formatMoney(store.freeShippingThreshold).replace(".00", "")}` },
+    { icon: IconClock, text: `Est. delivery ${store.policies.deliveryWindow}` },
     { icon: IconReturn, text: `${store.policies.returnWindowDays}-day returns` },
   ];
   return (
@@ -91,7 +92,7 @@ export function PurchasePanel({ heading = "h1" }: { heading?: "h1" | "h2" }) {
       <p className="eyebrow text-amber-ink">{store.tagline}</p>
       <H className="display mt-3 text-4xl sm:text-5xl">{catalog.productTitle}</H>
       <p className="mt-4 text-[17px] leading-relaxed text-ink/60 text-pretty">
-        Rechargeable USB-C motion-sensor light bar. Mounts magnetically, no wiring, and switches on when you walk by. Made for stairs, closets, cabinets and hallways.
+        A motion-sensor light bar with 3 colour temperatures. It snaps onto its magnetic mount, pulls off to charge over USB-C, and lights up when you walk by. No wiring, no drills.
       </p>
       <div className="mt-6 flex items-baseline gap-3">
         {b && <AnimatedPrice amount={b.price} className="text-3xl font-semibold tracking-[-0.03em]" />}
@@ -164,8 +165,8 @@ export function StickyAddToCart() {
           aria-label="Quick add to cart"
         >
           <div className="mx-auto flex bg-white/95 backdrop-blur-xl max-w-3xl items-center gap-3 rounded-[24px] p-2.5 pl-3 shadow-[0_20px_60px_-20px_rgb(16_17_20/0.45)] ring-1 ring-ink/10">
-            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ink">
-              <GlowBarGraphic className="w-10" />
+            <div className="relative size-12 shrink-0 overflow-hidden rounded-2xl bg-ink">
+              <Image src={media.heroProduct.src} alt="" fill sizes="48px" className="object-cover object-[45%_50%]" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">GlowBar <span className="font-normal text-ink/60">· {b.label}</span></p>

@@ -3,6 +3,7 @@ import { Statement } from "@/components/home/Statement";
 import { Benefits } from "@/components/home/Benefits";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { BeforeAfter } from "@/components/home/BeforeAfter";
+import { VideoDemo } from "@/components/home/VideoDemo";
 import { Locations } from "@/components/home/Locations";
 import { BundlesSection } from "@/components/home/BundlesSection";
 import { Trust } from "@/components/home/Trust";
@@ -17,6 +18,7 @@ export default function HomePage() {
       <Statement />
       <Benefits />
       <HowItWorks />
+      <VideoDemo />
       <BeforeAfter />
       <Locations />
       <BundlesSection />

@@ -22,7 +22,16 @@ export default function ShippingPage() {
       </p>
 
       <h2>Shipping costs</h2>
-      <p>Shipping costs, if any, are calculated and shown at checkout before you pay.</p>
+      <p>
+        Shipping is <strong>free on orders over CA${store.freeShippingThreshold}</strong> (subtotal before taxes). For smaller orders, shipping costs are calculated and
+        shown at checkout before you pay.
+      </p>
+
+      <h2>Holiday orders</h2>
+      <p>
+        We can’t guarantee delivery by a specific date, including Christmas and other holidays. If you’re ordering a gift, please order early and allow the full estimated
+        delivery window.
+      </p>
 
       <h2>Order tracking</h2>
       <p>

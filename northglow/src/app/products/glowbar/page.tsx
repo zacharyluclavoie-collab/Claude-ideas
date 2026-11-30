@@ -7,6 +7,7 @@ import { PurchasePanel, StickyAddToCart } from "@/components/product/PurchasePan
 import { Specs } from "@/components/product/Specs";
 import { BeforeAfter } from "@/components/home/BeforeAfter";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { VideoDemo } from "@/components/home/VideoDemo";
 import { UpsellSection } from "@/components/product/UpsellSection";
 import { Reviews } from "@/components/product/Reviews";
 import { FaqSection } from "@/components/home/FaqSection";
@@ -29,7 +30,7 @@ export default async function ProductPage() {
     name: catalog.productTitle,
     description: store.seoDescription,
     brand: { "@type": "Brand", name: store.brand },
-    image: catalog.images.length ? catalog.images.map((i) => i.url) : [`${store.siteUrl}/opengraph-image`],
+    image: catalog.images.length ? catalog.images.map((i) => i.url) : [`${store.siteUrl}/media/hero-product.webp`, `${store.siteUrl}/media/stairs-night.webp`],
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "CAD",
@@ -58,6 +59,7 @@ export default async function ProductPage() {
           </div>
         </div>
       </section>
+      <VideoDemo id="product-demo" />
       <Specs />
       <BeforeAfter />
       <HowItWorks />

@@ -1,12 +1,13 @@
 import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { IconHome, IconMagnet, IconMotion, IconNoWire, IconUsbC } from "@/components/ui/Icons";
+import { IconHome, IconMagnet, IconMotion, IconNoWire, IconTemp, IconUsbC } from "@/components/ui/Icons";
 
 const features = [
   { icon: IconMotion, title: "AUTOMATIC LIGHTING", body: "Walk into a dark space and let GlowBar illuminate your way.", wide: true },
-  { icon: IconNoWire, title: "NO WIRING", body: "Install without complicated electrical work." },
-  { icon: IconUsbC, title: "USB-C RECHARGEABLE", body: "Convenient rechargeable power." },
+  { icon: IconUsbC, title: "USB-C RECHARGEABLE", body: "Snap it off the mount, charge with USB-C, snap it back." },
+  { icon: IconTemp, title: "3 COLOUR TEMPERATURES", body: "Choose the tone that suits each room." },
   { icon: IconMagnet, title: "MAGNETIC INSTALLATION", body: "Simple installation with magnetic mounting." },
+  { icon: IconNoWire, title: "NO WIRING, NO DRILLS", body: "No electrician and no complicated electrical work." },
   { icon: IconHome, title: "MULTIPLE LOCATIONS", body: "Perfect for cabinets, closets, stairs, and hallways." },
 ];
 
@@ -21,9 +22,9 @@ export function Benefits() {
         />
         <Stagger className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f, i) => (
-            <StaggerItem key={f.title} className={i === 0 ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : ""}>
+            <StaggerItem key={f.title} >
               <article
-                className={`group relative h-full overflow-hidden rounded-[28px] p-7 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 md:p-8 ${
+                className={`group relative h-full overflow-hidden rounded-[28px] p-7 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 active:scale-[0.98] md:p-8 ${
                   i === 0 ? "bg-ink text-white hover:shadow-[0_30px_80px_-30px_rgb(255_215_138/0.45)]" : "bg-mist text-ink hover:shadow-card"
                 }`}
               >
@@ -41,14 +42,7 @@ export function Benefits() {
                   <f.icon className="size-7" />
                 </span>
                 <h3 className={`relative mt-8 text-xs font-bold tracking-[0.16em] ${i === 0 ? "text-amber" : "text-ink/50"}`}>{f.title}</h3>
-                <p className={`relative mt-3 font-semibold tracking-[-0.02em] ${i === 0 ? "text-[28px] leading-tight md:text-[34px]" : "text-xl leading-snug"}`}>{f.body}</p>
-                {i === 0 && (
-                  <div aria-hidden="true" className="relative mt-10 hidden lg:block">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full w-full origin-left scale-x-[0.15] rounded-full bg-gradient-to-r from-amber-deep to-amber transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100" />
-                    </div>
-                  </div>
-                )}
+                <p className={`relative mt-3 font-semibold tracking-[-0.02em] ${i === 0 ? "text-2xl leading-tight" : "text-xl leading-snug"}`}>{f.body}</p>
               </article>
             </StaggerItem>
           ))}

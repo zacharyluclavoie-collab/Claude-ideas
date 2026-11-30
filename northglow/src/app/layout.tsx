@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Inter_Tight } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { store } from "@/config/store";
 import { getCatalog } from "@/lib/catalog";
@@ -12,7 +12,6 @@ import { Toaster } from "@/components/layout/Toaster";
 import { AnalyticsScripts, ConsentBanner } from "@/components/layout/ConsentBanner";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight", weight: ["500", "600", "700"], display: "swap" });
 
 export const revalidate = 60;
 
@@ -45,7 +44,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const catalog = await getCatalog();
   return (
-    <html lang="en-CA" className={`${inter.variable} ${interTight.variable}`}>
+    <html lang="en-CA" className={inter.variable}>
       <body className="min-h-dvh">
         <MotionProvider>
           <StoreProvider catalog={catalog}>

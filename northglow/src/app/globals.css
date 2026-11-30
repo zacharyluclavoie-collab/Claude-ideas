@@ -14,7 +14,7 @@
   --color-amber-ink: #94600f;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --shadow-glow: 0 0 40px -6px rgb(255 215 138 / 0.55);
@@ -160,7 +160,7 @@ body {
 }
 
 /* Page transition: CSS so content is visible before hydration. */
-@keyframes ng-page { from { opacity: 0.001; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+@keyframes ng-page { from { transform: translate3d(0, 10px, 0); } to { transform: none; } }
 .ng-page { animation: ng-page 0.5s var(--ease-out-expo) both; }
 @media (prefers-reduced-motion: reduce) { .ng-page { animation: none !important; } }
 
@@ -180,3 +180,16 @@ body {
 }
 
 body { padding-bottom: var(--sticky-h, 0px); transition: padding-bottom 0.4s var(--ease-out-expo); }
+
+/* "Lights on": a dark veil lifts off a photo, then a soft amber glow pulses once. */
+@keyframes ng-lights-on { 0% { opacity: 0.82; } 30% { opacity: 0.6; } 38% { opacity: 0.75; } 100% { opacity: 0; } }
+@keyframes ng-glow-pulse { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0.35; } }
+@keyframes ng-settle { from { transform: translate3d(0, 18px, 0) scale(0.975); } to { transform: none; } }
+.ng-lights-on { animation: ng-lights-on 1.8s ease-out 0.35s both; pointer-events: none; }
+.ng-glow-pulse { animation: ng-glow-pulse 2.6s ease-out 0.9s both; pointer-events: none; mix-blend-mode: screen; }
+.ng-settle { animation: ng-settle 1.3s var(--ease-out-expo) both; }
+.ng-glow-frame { box-shadow: 0 40px 120px -40px rgb(255 215 138 / 0.4); }
+@media (prefers-reduced-motion: reduce) {
+  .ng-lights-on { animation: none !important; opacity: 0; }
+  .ng-glow-pulse, .ng-settle { animation: none !important; }
+}

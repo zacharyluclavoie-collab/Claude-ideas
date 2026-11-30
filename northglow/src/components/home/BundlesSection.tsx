@@ -54,7 +54,7 @@ export function BundleVisual() {
           ))}
         </AnimatePresence>
       </div>
-      <p className="relative text-center text-xs text-white/45">Most homes have more than one dark spot. Bundles bring the price per bar down.</p>
+      <p className="relative text-center text-xs text-white/45">The Six Pack is our best value: the lowest price per bar, and it ships free.</p>
     </div>
   );
 }

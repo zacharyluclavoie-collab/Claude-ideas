@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useStore } from "@/components/providers/StoreProvider";
-import { CartLines, EmptyCart, OrderSummary, UpsellCard } from "@/components/cart/CartParts";
+import { CartLines, EmptyCart, FreeShippingProgress, OrderSummary, UpsellCard } from "@/components/cart/CartParts";
 import { buttonClass, Sheen } from "@/components/ui/Button";
 import { IconLock } from "@/components/ui/Icons";
 import { PreviewNotice, TrustRow } from "@/components/product/PurchasePanel";
@@ -31,6 +31,7 @@ export function CartView() {
             </div>
             <aside className="h-fit space-y-5 rounded-[28px] bg-mist p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]" aria-label="Order summary">
               <h2 className="text-lg font-semibold">Order summary</h2>
+              <FreeShippingProgress />
               <div className="rounded-2xl bg-white p-5"><OrderSummary /></div>
               <Link href="/checkout" className={buttonClass("primary", "lg", "w-full")}>
                 <Sheen />

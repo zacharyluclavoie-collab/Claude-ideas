@@ -1,4 +1,5 @@
-import { StairScene } from "@/components/art/Scenes";
+import Image from "next/image";
+import { media, LIFESTYLE_CAPTION } from "@/lib/media";
 import { ButtonLink } from "@/components/ui/Button";
 import { IconArrow } from "@/components/ui/Icons";
 import { store } from "@/config/store";
@@ -52,7 +53,7 @@ export function Hero() {
             </ButtonLink>
           </div>
           <ul className="ng-rise mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/50" style={{ animationDelay: "1.1s" }}>
-            {["Motion activated", "USB-C rechargeable", "Magnetic, no wiring"].map((t) => (
+            {["USB-C rechargeable", "Magnetic snap-off charging", "3 colour temperatures", "No wiring, no drills"].map((t) => (
               <li key={t} className="inline-flex items-center gap-2">
                 <span className="size-1 rounded-full bg-amber" aria-hidden="true" />
                 {t}
@@ -61,10 +62,24 @@ export function Hero() {
           </ul>
         </div>
 
-        <div className="ng-stage relative mx-auto w-full max-w-[560px] lg:max-w-none" style={{ animationDelay: "0.15s" }}>
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[32px] shadow-[0_40px_120px_-40px_rgb(255_215_138/0.35)] ring-1 ring-white/10 sm:aspect-square lg:aspect-[4/5]">
-            <StairScene title="Illustration: NorthGlow GlowBars lighting each step of a dark staircase" animate className="absolute inset-0 size-full" />
+        <div className="ng-settle relative mx-auto w-full max-w-[560px] lg:max-w-none" style={{ animationDelay: "0.15s" }}>
+          <div className="ng-glow-frame relative aspect-[4/5] overflow-hidden rounded-[32px] bg-ink-3 ring-1 ring-white/10 sm:aspect-[4/3] lg:aspect-[5/6]">
+            <Image
+              src={media.stairsNight.src}
+              alt={media.stairsNight.alt}
+              priority
+              quality={60}
+              fill
+              sizes="(min-width: 1024px) 46vw, (min-width: 640px) 90vw, 100vw"
+              className="object-cover object-[62%_50%]"
+            />
+            {/* lights-on reveal + one soft glow pulse */}
+            <div aria-hidden="true" className="ng-lights-on absolute inset-0 bg-[#07080a]" />
+            <div aria-hidden="true" className="ng-glow-pulse absolute inset-0 bg-[radial-gradient(60%_50%_at_75%_45%,rgb(255_215_138/0.35),transparent)]" />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
+            <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-white/85 backdrop-blur">
+              {LIFESTYLE_CAPTION}
+            </span>
             <div
               className="ng-rise glass-dark absolute bottom-4 left-4 right-4 flex items-center gap-3 rounded-2xl p-3.5 ring-1 ring-white/10 sm:bottom-6 sm:left-6 sm:right-auto"
               style={{ animationDelay: "1.9s" }}

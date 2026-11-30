@@ -1,18 +1,20 @@
 import { specLabels, store } from "@/config/store";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { IconHome, IconMagnet, IconMotion, IconNoWire, IconUsbC } from "@/components/ui/Icons";
+import { IconHome, IconMagnet, IconMotion, IconNoWire, IconTemp, IconUsbC } from "@/components/ui/Icons";
 
 const highlights = [
   { icon: IconMotion, title: "Automatic motion detection", body: "Lights up when it senses movement, so you never fumble for a switch." },
   { icon: IconUsbC, title: "USB-C rechargeable", body: "A built-in rechargeable battery you top up with a USB-C cable." },
-  { icon: IconMagnet, title: "Magnetic installation", body: "Attaches to its magnetic mount, and detaches just as easily for charging." },
-  { icon: IconNoWire, title: "No electrical wiring", body: "No hard-wiring, outlets or electrician required." },
+  { icon: IconMagnet, title: "Magnetic snap-off charging", body: "Snaps onto its magnetic mount and pulls off in a second when it’s time to charge." },
+  { icon: IconTemp, title: "3 colour temperatures", body: "Pick a warmer or cooler tone to suit each space." },
+  { icon: IconNoWire, title: "No wiring, no drills", body: "No hard-wiring, outlets or electrician required." },
   { icon: IconHome, title: "Indoor spaces", body: "Stairs, closets, cabinets, hallways and other indoor spaces." },
 ];
 
 export function Specs() {
+  const pending = store.pendingSpecs as readonly string[];
   const verified = (Object.keys(store.specs) as (keyof typeof store.specs)[])
-    .map((k) => ({ label: specLabels[k], value: store.specs[k] }))
+    .map((k) => ({ label: specLabels[k], value: store.specs[k] ?? (pending.includes(k) ? "Confirmed at launch" : null) }))
     .filter((s): s is { label: string; value: string } => Boolean(s.value));
   return (
     <section id="details" className="bg-mist py-24 md:py-28" aria-labelledby="details-title">
@@ -45,7 +47,7 @@ export function Specs() {
                 {verified.map((s) => (
                   <div key={s.label} className="flex justify-between gap-6 py-3.5 text-sm">
                     <dt className="text-ink/60">{s.label}</dt>
-                    <dd className="text-right font-medium">{s.value}</dd>
+                    <dd className={`text-right font-medium ${s.value === "Confirmed at launch" ? "text-ink/60" : ""}`}>{s.value}</dd>
                   </div>
                 ))}
               </dl>

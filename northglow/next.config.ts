@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
+    qualities: [60, 75],
     // Shopify CDN, for product photography uploaded to the store.
     remotePatterns: [{ protocol: "https", hostname: "cdn.shopify.com" }],
   },

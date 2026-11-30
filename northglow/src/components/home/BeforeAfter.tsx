@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { CabinetScene } from "@/components/art/Scenes";
+import Image from "next/image";
+import { media } from "@/lib/media";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/motion/Reveal";
 
@@ -22,7 +23,7 @@ export function BeforeAfter() {
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
-        const keys = [50, 22, 78, 50];
+        const keys = [50, 25, 75, 50];
         const seg = 900;
         const t0 = performance.now() + 300;
         const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -47,23 +48,29 @@ export function BeforeAfter() {
   }, [reduce, touched]);
 
   return (
-    <section className="bg-ink pb-16 pt-24 text-white md:pb-20 md:pt-32" aria-labelledby="ba-title">
+    <section className="bg-ink pb-16 pt-8 text-white md:pb-20 md:pt-12" aria-labelledby="ba-title">
       <div className="container-x">
         <SectionHeading
           id="ba-title"
           dark
           eyebrow="See the difference"
-          title="Same cabinet. Completely different evening."
-          body="Drag the slider to compare a cabinet without GlowBar and with it."
+          title="Same kitchen. Completely different evening."
+          body="Drag the slider to compare the counter with the lights off and with GlowBar on."
         />
-        <Reveal className="mx-auto mt-14 max-w-[720px]">
-          <div ref={ref} className="relative aspect-square select-none overflow-hidden rounded-[32px] ring-1 ring-white/10 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-amber">
-            <CabinetScene lit={false} title="Illustration: a dark kitchen cabinet without lighting" className="absolute inset-0 size-full" />
+        <Reveal className="mx-auto mt-14 max-w-4xl">
+          <div ref={ref} className="relative aspect-square select-none overflow-hidden rounded-[32px] bg-ink-3 ring-1 ring-white/10 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-amber sm:aspect-[3/2]">
+            <Image
+              src={media.kitchen.src}
+              alt="The same kitchen counter with the lights off (simulated)"
+              fill
+              sizes="(min-width: 768px) 720px, 100vw"
+              className="object-cover object-[30%_50%] [filter:brightness(0.2)_saturate(0.5)]"
+            />
             <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${pos}%)` }}>
-              <CabinetScene lit title="Illustration: the same cabinet lit by a NorthGlow GlowBar" className="absolute inset-0 size-full" />
+              <Image src={media.kitchen.src} alt={media.kitchen.alt} fill sizes="(min-width: 768px) 720px, 100vw" placeholder="blur" className="object-cover object-[30%_50%]" />
             </div>
             <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold tracking-wide text-white/85 backdrop-blur">
-              BEFORE
+              LIGHTS OFF
             </span>
             <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-amber px-3 py-1.5 text-xs font-semibold tracking-wide text-ink">
               WITH GLOWBAR
@@ -94,7 +101,7 @@ export function BeforeAfter() {
               style={{ touchAction: "pan-y" }}
             />
           </div>
-          <p className="mt-4 text-center text-xs text-white/55">Illustration for demonstration.</p>
+          <p className="mt-4 text-center text-xs text-white/55">Lifestyle imagery. The lights-off side is a simulated, darkened version of the same photo.</p>
         </Reveal>
       </div>
     </section>
