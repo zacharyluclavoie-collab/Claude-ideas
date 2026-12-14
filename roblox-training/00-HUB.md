@@ -26,6 +26,7 @@ Research mode: public research only (no Roblox client was run). Nothing here was
 | 05 | [[05-ten-out-of-ten-rubric]] | 100-point scoring sheet to judge any build |
 | 06 | [[06-one-prompt-build-recipe]] | The exact pipeline Claude follows from one prompt |
 | 07 | [[07-research-backlog-and-gaps]] | What is missing, conflicts, next research rounds |
+| 08 | [[08-video-sources]] | YouTube videos to mine for UI, juice and pacing |
 | skill | [[skill/SKILL-roblox-one-prompt]] | Drop-in upgrade for the roblox-game-quality skill |
 
 ## Rule of thumb
