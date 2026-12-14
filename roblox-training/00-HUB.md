@@ -11,7 +11,7 @@ Target reference: **Throw a Seed** (Fish Time Studios, place ID 129081220403721)
 Research mode: public research only (no Roblox client was run). Nothing here was play-tested.
 
 ## Honest status
-- This is **round 1**: a few dozen sourced facts and rules, not thousands. Thousands of notes need many more
+- This is **round 2**: roughly 100 sourced facts and rules (full pages read for Throw a Seed and the official Plant project), not thousands. Thousands of notes need many more
   research rounds; see [[07-research-backlog-and-gaps]] for the plan and what is still missing.
 - Every fact carries a confidence tag. `conflict` means sources disagree. `unverified` means one fan site only.
 - Play-testing was NOT done. The cloud session cannot run Roblox. Record gameplay and send it to close that gap.

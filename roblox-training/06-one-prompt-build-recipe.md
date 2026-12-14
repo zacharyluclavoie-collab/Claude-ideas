@@ -22,6 +22,14 @@ ServerStorage/Systems: DataService, ThrowService, LuckService, GardenService, Ec
 StarterPlayerScripts/Systems: ThrowUI, HudUI, ShopUI, IndexUI, Camera, Audio, Juice
 ```
 Config is data. Tuning never touches system code.
+Follow the official Plant layout ([[04-platform-rules-and-tech]]): loading screen in ReplicatedFirst only, `--!strict` modules,
+prefabs cloned from storage, disable CharacterAutoLoads until player data has loaded, replicate state through the player-data
+system first, then attributes, then tags, and use custom remotes last.
+
+## Reference numbers to calibrate against Throw a Seed ([[01-throw-a-seed-teardown]])
+- Perfect tap: +20 power. Lucky Throw: 10x luck. Mutation income: Gold 1.5x, Diamond 3x, Emerald 5x.
+- Garden: start 21 slots, each extra slot about 2.5x the last. Luck cap noted for Secret plants: 36T.
+- Run a live-ops calendar: weekly Saturday event, code redeems, free gifts menu. Put these in Config from day one.
 
 ## Step 2: Server authority
 - Server runs the throw: client sends only "release" and a timing sample. Server computes power, distance, luck, roll.

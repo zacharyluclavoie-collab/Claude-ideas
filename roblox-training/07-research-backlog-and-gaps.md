@@ -6,26 +6,31 @@ updated: 2026-12-14
 ---
 # Research backlog and gaps
 
-## What blocked round 1
+## What blocked round 1 (resolved in round 2)
 - The cloud environment only allowed crypto-API hosts at first. Page fetches failed with DNS errors. After hosts were allowed, a bulk page-download script was blocked by the permission classifier, so round 1 used search summaries only.
 - Result: facts come from search snippets, not full-page reads. Numbers below are the weakest links.
 - No Roblox client here, so zero play-testing.
 
-## Conflicts to settle
+## Round 2 update
+Full pages were read after the bulk fetch was approved (AllThingsHow x2, Bloxodes wiki, official Plant reference). Settled: 15 zones, release Nov 7, 2026,
+Index 110 entries, Cosmic Seed $15T, mutation multipliers, garden starts at 21 slots, weekly Saturday events. See [[01-throw-a-seed-teardown]].
+
+## Conflicts still open
 | Topic | Conflict | Fix |
 |---|---|---|
-| Zone count | 15 (official listing) vs 20 or 21 (other wikis) | read official page and play |
-| Rainbow Seed | 10x vs 15x vs 1.5x best seed | in-game description |
-| Seed prices | Golden 200M vs 500M, Cosmic 5T vs 15T | in-game shop |
-| Index size | 43 vs 110 vs 116 | in-game Index |
-| Garden slots | 30 max (one wiki) | in-game |
-| Release date | Nov 7, 2026 (one source) | Roblox page |
+| Rainbow Seed | 10x vs 15x vs 1.5x best seed; pass missing from Bloxodes list | in-game description |
+| Seed count | 10 tiers (AllThingsHow) vs 15 (Bloxodes) vs 19 (Bloxherald) | in-game shop |
+| Golden Seed price | 200M vs 500M | in-game shop |
+| Pull-up bar order | Wood, Obsidian, Diamond vs Ruby $400M, Sapphire $1.4B | in-game |
+| Triple Hatch pass | egg hatching mentioned, no egg system documented | gameplay recording |
+| Garden slot cap | 30 (one wiki) vs 26 reached in guide | in-game |
+| Zones 11 to 14 | names not captured | other wiki pages |
 
 ## Missing facts (next rounds)
 1. Full plant list with rarity, base odds, $/s (116 per one site).
-2. Mutation list with multipliers and odds.
+2. Other mutations beyond Gold, Diamond, Emerald (any Ruby or special ones?).
 3. Zone-by-zone luck bonus and distance thresholds.
-4. Pull-up bar tiers, costs, training XP curve.
+4. Full pull-up bar ladder and XP per rep.
 5. Offline income cap and formula.
 6. UI layout: HUD, shop, Index (needs screenshots or recordings).
 7. Audio and VFX per rarity (needs recordings).
