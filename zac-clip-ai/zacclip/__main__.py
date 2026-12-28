@@ -18,7 +18,7 @@ def supervise(names, extra):
             code = p.wait()
             if stop.is_set():
                 return
-            delay = 1 if time.time() - t > 60 or code == 4 else min(60, delay * 2)      # 4 = asked to restart
+            delay = 1 if time.time() - t > 60 or code == 4 else min(15, delay * 2)      # 4 = asked to restart
             print(f"[supervisor] {name} stopped (code {code}), restarting in {delay}s", flush=True)
             stop.wait(delay)
     for s in (signal.SIGINT, signal.SIGTERM):

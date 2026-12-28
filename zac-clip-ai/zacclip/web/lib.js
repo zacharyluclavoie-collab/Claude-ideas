@@ -78,7 +78,7 @@ export function dialog(title, body, { submit = "Save", onsubmit, danger, cancel 
 export const confirmBox = (title, text, submit, fn) => dialog(title, h("p", {}, text), { submit, onsubmit: fn });
 
 export const mmss = t => { t = Math.max(0, Math.round(t || 0)); const q = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = String(t % 60).padStart(2, "0"); return q ? `${q}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
-export const big = n => n == null ? "–" : new Intl.NumberFormat(undefined, { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
+export const big = n => n == null ? "–" : new Intl.NumberFormat(undefined, { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: n >= 10000 ? 1 : 0 }).format(n);
 export const when = t => new Date(t * 1000).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 export const ago = t => { if (!t) return "never"; const d = Date.now() / 1000 - t; return d < 60 ? "just now" : d < 3600 ? `${Math.floor(d / 60)} min ago` : d < 86400 ? `${Math.floor(d / 3600)} h ago` : `${Math.floor(d / 86400)} d ago`; };
 export const localInput = t => { const d = new Date(t * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };

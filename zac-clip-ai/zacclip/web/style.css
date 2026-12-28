@@ -35,7 +35,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .side .foot .btn,.side .foot button{justify-content:flex-start;width:100%}.side .foot{margin-top:auto;padding:14px 10px 0;display:grid;gap:8px;font-size:13px;color:var(--mute)}
 main{padding:28px clamp(16px,2.6vw,40px) 72px;max-width:1500px;width:100%;margin:0 auto}
 .head{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:22px}
-.head .sub{order:3;width:100%;color:var(--mute);margin-top:-6px;max-width:75ch}
+.head .sub{order:3;flex:0 0 100%;color:var(--mute)}
 .head .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .tabbar{display:none}
 

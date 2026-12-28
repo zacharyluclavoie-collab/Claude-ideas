@@ -258,7 +258,7 @@ def run(ctx, p):
         seen += 1
         if c["score"] < o["min_score"] - 6:
             continue
-        if c["text"] and any(text.similarity(c["text"], q["text"]) > .55 for q in picked):
+        if c["text"] and any(text.similarity(c["text"], q["text"]) > .55 or text.repeats(c["text"], q["text"]) for q in picked):
             continue        # same story told twice
         # keep the reaction that follows the last word, and a breath before the first
         end = e + .35

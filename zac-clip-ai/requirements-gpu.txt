@@ -1,0 +1,3 @@
+# NVIDIA speech recognition. cuDNN is held at 9.10 because later 9.x releases are reported to drop GTX 10-series cards.
+nvidia-cublas-cu12>=12.4,<13
+nvidia-cudnn-cu12==9.10.2.21

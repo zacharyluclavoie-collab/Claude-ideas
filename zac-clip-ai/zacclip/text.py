@@ -100,6 +100,13 @@ def keywords(t, n=8, background=None):
     return sorted(score, key=lambda w: (-score[w], toks.index(w)))[:n]
 
 
+def repeats(a, b):
+    """True when the shorter text is mostly inside the longer one: the same moment told or cut twice."""
+    a, b = ({clean(x) for x in t.split()} - STOP - {""} for t in (a, b))
+    n = min(len(a), len(b))
+    return n >= 4 and len(a & b) / n > .7
+
+
 def similarity(a, b):
     """Content-word Jaccard, used to reject repeated clips and reposts."""
     a, b = ({clean(x) for x in t.split()} - STOP - {""} for t in (a, b))

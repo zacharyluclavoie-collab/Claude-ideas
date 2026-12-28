@@ -174,6 +174,12 @@ def test_topics_skip_filler_words():
     assert k[0] == "boss" and "nobody" not in k and "tells" not in k
 
 
+def test_same_moment_cut_twice_is_one_clip():
+    short = "Oh my god no way the whole castle exploded and the boss is gone"
+    long = short + ". Let me drink some water before I explain how the hidden lever under the bridge opens every single door in this dungeon"
+    assert text.repeats(short, long) and not text.repeats(short, "My first business failed because customers never understood what the product did")
+
+
 def test_srt():
     s = captions.srt(words("one two three four five six seven eight"))
     assert s.startswith("1\n00:00:00,000 --> ") and "2\n" in s

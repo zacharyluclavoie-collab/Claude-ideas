@@ -1,0 +1,13 @@
+fastapi>=0.169,<1
+uvicorn>=0.58,<1
+httpx>=0.29,<1
+cryptography>=51
+psutil>=7
+keyring>=25
+numpy>=2.3,<3
+Pillow>=13
+opencv-python-headless>=5.1,<6
+faster-whisper==1.2.1
+ctranslate2==4.9.5
+sherpa-onnx==2.0.4
+yt-dlp[default]>=2026.12.12
