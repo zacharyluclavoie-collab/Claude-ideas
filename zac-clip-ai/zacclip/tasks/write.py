@@ -79,7 +79,7 @@ def compose(p):
               "achievement": ["Watch until the end"], "story": ["Here is what happened"], "conversation": [f"The truth about {topic}" if topic else "Worth hearing"],
               "energy": ["Turn the sound on"]}[cat]
     short = [" ".join(l.split()[:5]).strip(".,!? ") for l in lines[:2]] or [NAMES[cat]]
-    return {"titles": titles, "hooks": hooks[:5], "tiktok": f"{lead}. {second}".strip(" ."), "youtube": f"{second or lead}\n\n{credit}",
+    return {"titles": titles, "hooks": hooks[:5], "tiktok": f"{lead}{'' if lead[-1] in '?!.' else '.'} {second}".strip(), "youtube": f"{second or lead}\n\n{credit}",
             "instagram": f"{lead}\n\n{second}\n\n{credit}".replace("\n\n\n\n", "\n\n"), "tags": tags,
             "thumbnails": [{"text": s, "why": w} for s, w in zip(short + ([T] if topic else []), ("Strongest spoken line", "Second strongest line", "Main topic"))]}
 
@@ -89,6 +89,26 @@ SYSTEM = """You write post copy for short vertical videos. Reply with one JSON o
 "youtube":"description, 1-3 sentences, no hashtags","instagram":"caption, 1-3 sentences, no hashtags","tags":[8 single words, no #],
 "thumbnails":[3 objects {"text":"2-5 words","why":"short reason"}]}
 Rules: use only facts in the transcript. Never invent events, names or numbers. Plain, natural language. No ALL CAPS, no "you won't believe"."""
+
+
+SMALL = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), range(1, 13)))
+
+
+def numbers(t):
+    """Every figure in a text, so 10k, 10,000 and 10000 compare equal and a garbled 10,00 does not."""
+    out = {str(n) for w, n in SMALL.items() if re.search(rf"\b{w}\b", t, re.I)}
+    for n, unit in re.findall(r"(\d[\d,.]*)\s*(k|m|thousand|million)?\b", t, re.I):
+        n = n.rstrip(",.")
+        if "," in n and not re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", n):
+            out.add(n)
+            continue
+        try:
+            v = float(n.replace(",", "")) * {"k": 1e3, "t": 1e3, "m": 1e6}.get(unit[:1].lower(), 1)
+        except ValueError:
+            out.add(n)
+            continue
+        out.add(f"{v:g}" if v < 1e5 else str(int(v)))
+    return out
 
 
 def _ask(ctx, p):
@@ -102,6 +122,13 @@ def _ask(ctx, p):
            "tiktok": S(r["tiktok"], 300), "youtube": S(r["youtube"], 1500), "instagram": S(r["instagram"], 1500),
            "tags": [tag(str(x)) for x in r["tags"] if tag(str(x))][:10],
            "thumbnails": [{"text": S(x["text"], 40), "why": S(x.get("why", ""), 120)} for x in r["thumbnails"]][:3]}
+    known = numbers(text.join(p["words"]) + " " + str(p.get("source_title") or ""))     # a small model can invent or garble figures
+    true = lambda x: not {n for n in re.findall(r"\d[\d,.]*\s*(?:k|m|thousand|million)?\b", x, re.I) if not numbers(n) <= known}
+    out["titles"], out["hooks"] = [x for x in out["titles"] if true(x)], [x for x in out["hooks"] if true(x)]
+    out["thumbnails"] = [x for x in out["thumbnails"] if true(x["text"])]
+    for k in ("tiktok", "youtube", "instagram", "thumbnails"):
+        if not out[k] or (k != "thumbnails" and not true(out[k])):
+            del out[k]          # the transcript-based version is used instead
     if not out["titles"] or not out["hooks"]:
         raise ValueError("empty reply")
     return out

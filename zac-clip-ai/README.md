@@ -94,6 +94,24 @@ python -m pytest -m slow      real processes, crashes and video edits (about 3 m
 
 The platform tests use stand-ins written from the public documentation. They prove this app's behaviour, not that the live services accept it.
 
+## What was measured, and what was not
+
+On a 4-core cloud computer with no graphics card (the OMEN should be faster, but that has not been measured):
+
+| Work | Result |
+|---|---|
+| 31-minute video, from link to scored clips | 5 minutes 5 seconds |
+| Speech recognition, `base` model on the processor | 11 to 15 times real time |
+| Editing one clip | 14 to 47 seconds |
+| Worker killed repeatedly during editing | A job survives 3 crashes, is marked failed on the 4th, and finishes after **Retry** |
+| Server and worker killed mid-pipeline (automated test) | All work finished, nothing done twice |
+| Sound level | within 0.3 LUFS of the -14 target |
+| Sound and picture sync | within 1 frame |
+
+Also run for real: listing a YouTube channel, reading a YouTube video's details and most-replayed graph, the `large-v3-turbo` speech model on a processor, and titles from Ollama with `qwen3:4b`.
+
+Not tested: Windows itself (the setup script was only checked for errors and dry-run), the GTX 1080 Ti, the ROG Ally, downloading a full YouTube, Twitch or Kick video, and posting to live TikTok, YouTube or Instagram accounts.
+
 ## Included work by others
 
 faster-whisper and Whisper (MIT), sherpa-onnx (Apache 2.0), YuNet face detection (MIT), CED audio tagging, pyannote segmentation (MIT), WeSpeaker, OpenCV, FFmpeg, yt-dlp, FastAPI. Fonts: Anton, Archivo Black, Bangers, Poppins and Instrument Sans (SIL Open Font License). Models are downloaded once, on first use, and checked against known fingerprints.

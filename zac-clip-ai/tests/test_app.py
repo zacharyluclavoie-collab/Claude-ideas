@@ -298,3 +298,26 @@ def test_score_is_explained():
 
 def test_platform_errors_have_types():
     assert issubclass(platforms.Uncertain, RuntimeError) and set(platforms.NAMES) == {"youtube", "tiktok", "instagram"}
+
+
+def test_invented_numbers_from_the_language_model_are_dropped():
+    from types import SimpleNamespace
+    from zacclip.tasks import write
+    said = "One customer ordered 10,000 units after I slept in my car for eleven months and lost $1.5 million"
+    words = [{"w": w, "s": i * .3, "e": i * .3 + .2} for i, w in enumerate(said.split())]
+    reply = {"titles": ["10,00: The customer that changed everything", "One customer, 10k units", "11 months in a car", "I made 50,000 sales"],
+             "hooks": ["Quit in 90 days", "He ordered 10,000 units"], "tiktok": "Sold 77 units", "youtube": "10000 units sold, $1.5m lost", "instagram": "No figures here",
+             "tags": ["business"], "thumbnails": [{"text": "99 days", "why": ""}]}
+    ctx = SimpleNamespace(llm=SimpleNamespace(json=lambda *a: reply, model="stub"), progress=lambda *a: None)
+    out = write.run(ctx, {"words": words, "category": "story", "source_title": "Pod", "creator": ""})
+    assert out["engine"] == "stub"
+    assert out["titles"] == ["One customer, 10k units", "11 months in a car"] and out["hooks"] == ["He ordered 10,000 units"]
+    assert "77" not in out["descriptions"]["tiktok"] and out["descriptions"]["youtube"].startswith("10000 units")
+    assert out["thumbnails"] and all("99" not in x["text"] for x in out["thumbnails"])
+
+
+def test_plain_caption_has_no_doubled_punctuation():
+    from zacclip.tasks import write
+    t = "What just happened? The whole castle exploded and nobody was ready."
+    out = write.compose({"words": [{"w": w, "s": i * .3, "e": i * .3 + .2} for i, w in enumerate(t.split())], "category": "surprise", "source_title": "S", "creator": ""})
+    assert "?." not in out["tiktok"] and "!." not in out["tiktok"]
