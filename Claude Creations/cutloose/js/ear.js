@@ -12,7 +12,7 @@ async function bytes(paths) {
 }
 async function loadAsr() {
   const T = await import('../lib/transformers.mjs'), { env } = T
-  const [enc, dec] = await Promise.all([bytes(['model/encoder-0.bin']), bytes(['model/decoder-0.bin', 'model/decoder-1.bin'])])
+  const [enc, dec] = await Promise.all([bytes(['model/encoder-0.bin']), bytes(['model/decoder-0.bin', 'model/decoder-1.bin', 'model/decoder-2.bin'])])
   const real = self.fetch.bind(self), js = async n => (await real(base + 'model/' + n + '.json')).json()
   env.allowRemoteModels = false; env.allowLocalModels = true; env.localModelPath = base + 'model/'; env.useBrowserCache = false
   env.backends.onnx.wasm.wasmPaths = ort.env.wasm.wasmPaths; env.backends.onnx.wasm.numThreads = 1

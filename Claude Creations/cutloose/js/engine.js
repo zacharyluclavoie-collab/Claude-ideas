@@ -17,7 +17,7 @@ function pieces(env, dur) {          // cut the sound into chunks of up to 28 s,
 }
 
 export async function run(file, o, on, signal) {
-  const T0 = performance.now(), took = {}, lap = k => { took[k] = +((performance.now() - T0) / 1000).toFixed(1) }
+  const who = o.who || 'Claude', T0 = performance.now(), took = {}, lap = k => { took[k] = +((performance.now() - T0) / 1000).toFixed(1) }
   on('open', 0, 'Opening the video'); const m = await open(file), P = { title: o.title, dur: m.dur, w: m.w, h: m.h, fps: m.fps, words: [], shots: [], took }
   if (m.dur < 4) throw new Error('That video is under 4 seconds, so there is nothing to clip.')
   if (m.dur > 4 * 3600) throw new Error('That video is over 4 hours. Split it first, because a browser tab runs out of memory.')
@@ -46,7 +46,7 @@ export async function run(file, o, on, signal) {
     }
     lap('words'); on('pick', 0, 'Picking the moments'); const sg = signals(P); P.interest = sg.interest.map(v => +v.toFixed(2))
     let C = [], by = 'measured', note = ''
-    if (o.ask && P.words.length > 12) try { on('pick', .1, 'Claude is reading the transcript'); C = await direct(o.ask, P, sg, o, p => on('pick', .1 + p * .8, 'Claude is reading the transcript'), signal); if (C.length) by = 'Claude' } catch (e) { if (signal?.aborted) throw e; note = e?.code === 'rate_limited' ? 'Claude is busy, so clips were picked by measurement alone.' : e?.code === 'not_granted' ? 'Claude was not allowed on this page, so clips were picked by measurement alone.' : 'Claude did not answer, so clips were picked by measurement alone.' }
+    if (o.ask && P.words.length > 12) try { on('pick', .1, who + ' is reading the transcript'); C = await direct(o.ask, P, sg, o, p => on('pick', .1 + p * .8, who + ' is reading the transcript'), signal); if (C.length) by = who } catch (e) { if (signal?.aborted) throw e; note = e?.code === 'rate_limited' ? who + ' is busy, so clips were picked by measurement alone.' : e?.code === 'not_granted' ? who + ' was not allowed on this page, so clips were picked by measurement alone.' : /allowance/.test(e?.message) ? e.message + ' Clips were picked by measurement alone.' : who + ' did not answer, so clips were picked by measurement alone.' }
     // measured picks fill in what Claude skipped, such as moments with no speech
     for (const c of pick(P, sg, o)) if (!C.some(q => Math.min(c.e, q.e) - Math.max(c.s, q.s) > .2 * Math.min(c.e - c.s, q.e - q.s) || (c.text && same(c.text, q.text)))) C.push(c)
     C = C.filter(c => c.score >= o.min || c.copy).sort((a, b) => b.score - a.score); if (o.most) C = C.slice(0, o.most)

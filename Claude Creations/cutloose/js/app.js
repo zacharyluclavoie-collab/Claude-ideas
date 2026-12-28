@@ -6,11 +6,14 @@ import { open, frames } from './media.js'
 import { Player } from './player.js'
 import { edit } from './edit.js'
 import { planner } from './plan.js'
+import { site, hello, ask as serverAsk, posts as syncPosts, api } from './site.js'
+import { accountsPage, send } from './accounts.js'
+import { link, able, watch, rescue, tidy } from './watch.js'
 
 const main = $('#main'), PENDING = 'job'
 export const S = { sample: null, media: new Map(), out: new Map(), queue: [], making: null, job: null }
 let view = null, leave = null, claude = null
-export const askClaude = () => claude && ((p, signal) => claude.json(p, { signal, cache: false }))
+export const askClaude = () => claude ? (p, signal) => claude.json(p, { signal, cache: false }) : site.in && site.ai ? serverAsk : null, aiName = () => claude ? 'Claude' : 'The AI'
 use('sample').then(s => { claude = s; document.dispatchEvent(new Event('claude')) })
 
 // ---------- videos and clips
@@ -42,14 +45,15 @@ async function work() {
   working = false; lock?.release().catch(() => { })
 }
 export async function download(c) { try { const b = await make(c); const r = await save(fileName(c), b); if (r === 'saved') { toast('Saved ' + fileName(c)); if (c.state === 'draft') { c.state = 'ready'; put(c) } } else if (r !== 'declined') toast(r, true) } catch (e) { if (e.name !== 'AbortError') toast(e.message, true) } }
-async function downloadAll(L) { try { const out = [], used = new Set(); for (const c of L) make(c); for (const c of L) { let n = fileName(c); for (let i = 2; used.has(n); i++) n = fileName(c).replace('.mp4', `-${i}.mp4`); used.add(n); out.push([n, await make(c)]) } const r = await save('zac-clips.zip', await zip(out)); if (r === 'saved') toast(`Saved ${many(out.length, 'clip')} as a zip`); else if (r !== 'declined') toast(r, true) } catch (e) { if (e.name !== 'AbortError') toast(e.message, true) } }
+async function downloadAll(L) { try { const out = [], used = new Set(); for (const c of L) make(c); for (const c of L) { let n = fileName(c); for (let i = 2; used.has(n); i++) n = fileName(c).replace('.mp4', `-${i}.mp4`); used.add(n); out.push([n, await make(c)]) } const r = await save('cutloose-clips.zip', await zip(out)); if (r === 'saved') toast(`Saved ${many(out.length, 'clip')} as a zip`); else if (r !== 'declined') toast(r, true) } catch (e) { if (e.name !== 'AbortError') toast(e.message, true) } }
 
 // ---------- home
-let stageBox
+let stageBox, typed = ''
 function hero(...say) { const box = h('div.stage'), el = h('section.hero', box, h('div.say', say)); let st = null, dead = false; import('./stage.js').then(m => { if (dead) return; st = m.stage(box, { still: calm() }); if (!st) { box.classList.add('flat'); return } st.strip('demo/strip.jpg'); stageBox = st; el.dispatchEvent(new Event('stage')) }).catch(() => box.classList.add('flat')); return [el, () => { dead = true; st?.stop(); stageBox = null }] }
 function home() {
   if (S.job) return running()
-  const [el, stop] = hero(h('div', h('h1', 'Turn one long video into a week of clips'), h('p', 'Choose a stream, podcast or gameplay video. The best moments come back cropped tall, captioned, scored and ready to post. Your video stays on this device.')), h('div.cta', h('button.btn.red.big', { onclick: choose }, ic('film'), 'Choose a video'), h('a.btn.big', { href: '#clips' }, 'See the sample clips')))
+  const url = h('input', { type: 'text', inputMode: 'url', id: 'url', value: typed, oninput: e => { typed = e.target.value }, placeholder: 'Paste a YouTube, Twitch or Kick link', 'aria-label': 'Link to a video', autocomplete: 'off', spellcheck: false }), byLink = e => { e.preventDefault(); if (!url.value.trim()) return url.focus(); const L = link(url.value); if (!L || L.error) return toast(L?.error || 'That does not look like a link.', true); if (!able()) return toast('Watching a link needs Chrome or Edge on a computer. On a phone, choose a video file instead.', true); setup(L) }
+  const [el, stop] = hero(h('div', h('h1', 'Paste one long video. Post clips all week.'), h('p', site.on ? 'Cutloose watches the whole thing, listens to every word, cuts out the best moments and posts them at your best times.' : 'Choose a stream, podcast or gameplay video. The best moments come back cropped tall, captioned, scored and ready to post.')), h('div.cta', site.on && h('form.paste', { onsubmit: byLink }, url, h('button.btn.red.big', { type: 'submit' }, 'Get clips')), h('button.btn.big' + (site.on ? '' : '.red'), { onclick: choose }, ic('film'), 'Choose a video file'), !site.on && h('a.btn.big', { href: '#accounts' }, 'Links and auto posting')))
   const L = videos(), rows = h('div.rows', L.map(v => { const c = clips().filter(q => q.pid === v.id).sort((a, b) => b.score - a.score); return h('div.row', h('img', { src: c[0]?.thumb || 'demo/strip.jpg', alt: '' }), h('div.grow', h('strong', v.title), h('small', v.id === 'sample' ? 'Sample video, already clipped so you can try everything. ' : '', `${clock(v.dur)} long, ${many(c.length, 'clip')}${c.length ? ', best score ' + c[0].score : ''}`)), h('a.btn.sm', { href: '#clips', onclick: () => { pick = v.id } }, 'Open'), h('button.btn.sm.ico', { 'aria-label': 'Delete ' + v.title, onclick: () => removeVideo(v) }, ic('bin'))) }))
   main.replaceChildren(el, h('section.band', h('div.bar', h('h2', 'Your videos')), L.length ? rows : h('p', 'Nothing here yet. Choose a video to begin.')))
   return stop
@@ -59,18 +63,26 @@ const inp = $('#file'); let onFile = null
 export const askFile = f => { onFile = f; inp.value = ''; inp.click() }; inp.onchange = () => { const f = inp.files[0]; if (f) onFile?.(f) }
 const choose = () => askFile(setup)
 const LEN = { '15-35': 'Short, 15 to 35 seconds', '15-60': 'Up to 1 minute', '30-90': '30 to 90 seconds', '60-180': '1 to 3 minutes' }, LANG = { english: 'English', spanish: 'Spanish', french: 'French', german: 'German', portuguese: 'Portuguese', italian: 'Italian', dutch: 'Dutch', polish: 'Polish', turkish: 'Turkish', russian: 'Russian', hindi: 'Hindi', japanese: 'Japanese', korean: 'Korean', chinese: 'Chinese', arabic: 'Arabic' }
-function setup(file) {
+function setup(from) {
+  const L = from instanceof Blob ? null : from, file = L ? null : from
   if (S.job) return toast('One video is already being worked on. Let it finish or stop it first.', true)
-  const p = { len: '15-60', lang: 'english', min: 50, most: 10, style: 'pop', handle: '', ai: true, ...JSON.parse(localGet('prefs') || '{}') }; let own = false
-  const go = h('button.btn.red.big', { type: 'button', disabled: true, onclick: () => { const [lo, hi] = p.len.split('-').map(Number); localSet('prefs', JSON.stringify(p)); d.close(); begin({ id: crypto.randomUUID(), file, tries: 0, have: {}, o: { title: title.value.trim() || 'Untitled video', lo, hi, min: p.min, most: p.most, lang: p.lang, style: p.style, handle: p.handle.trim().slice(0, 40), ai: p.ai } }) } }, 'Find the clips')
-  const title = h('input', { type: 'text', id: 'ttl', value: file.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 90), maxLength: 90 }), sel = (id, o, k) => h('select', { id, onchange: e => { p[k] = e.target.value } }, Object.entries(o).map(([v, n]) => h('option', { value: v, selected: String(p[k]) === v }, n)))
+  const p = { len: '15-60', lang: 'english', min: 45, most: 40, style: 'pop', handle: '', ai: true, auto: false, ...JSON.parse(localGet('prefs2') || '{}') }; let own = false
+  const go = h('button.btn.red.big', { type: 'button', disabled: true, onclick: () => { const [lo, hi] = p.len.split('-').map(Number); localSet('prefs2', JSON.stringify(p)); d.close(); const o = { title: title.value.trim() || 'Untitled video', lo, hi, min: p.min, most: p.most, lang: p.lang, style: p.style, handle: p.handle.trim().slice(0, 40), ai: p.ai, auto: !!(p.auto && site.accounts.length), credit: credit.value.trim().slice(0, 60) }; L ? fromLink(L, o) : begin({ id: crypto.randomUUID(), file, tries: 0, have: {}, o }) } }, L ? 'Watch it and find the clips' : 'Find the clips')
+  const title = h('input', { type: 'text', id: 'ttl', value: L ? '' : file.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 90), placeholder: L ? 'What is it called?' : '', maxLength: 90 }), credit = h('input', { type: 'text', id: 'crd', placeholder: '@streamer (optional)', maxLength: 60 }), sel = (id, o, k) => h('select', { id, onchange: e => { p[k] = e.target.value } }, Object.entries(o).map(([v, n]) => h('option', { value: v, selected: String(p[k]) === v }, n)))
   const d = sheet('Before it starts', h('div.f', h('label', { htmlFor: 'ttl' }, 'Name of the video'), title),
-    h('div.duo', h('div.f', h('label', { htmlFor: 'len' }, 'Clip length'), sel('len', LEN, 'len')), h('div.f', h('label', { htmlFor: 'lang' }, 'Language spoken'), sel('lang', LANG, 'lang')), h('div.f', h('label', { htmlFor: 'sty' }, 'Caption style'), sel('sty', Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name])), 'style')), h('div.f', h('label', { htmlFor: 'hnd' }, 'Your handle on the clips'), h('input', { type: 'text', id: 'hnd', value: p.handle, placeholder: '@yourname (optional)', oninput: e => { p.handle = e.target.value } }))),
-    h('div.duo', range('Lowest score to keep', p.min, 0, 90, 5, v => v ? v + ' of 100' : 'Keep all', v => { p.min = v }), range('Most clips to make', p.most, 1, 25, 1, String, v => { p.most = v })),
-    claude && sw('Let Claude pick and title the clips', p.ai, v => { p.ai = v }, 'Sends the transcript, not the video, to Claude on your own account.'),
-    h('div', sw('I made this video, or I have permission to clip it', false, v => { own = v; go.disabled = !own })), go)
+    h('div.duo', h('div.f', h('label', { htmlFor: 'len' }, 'Clip length'), sel('len', LEN, 'len')), h('div.f', h('label', { htmlFor: 'lang' }, 'Language spoken'), sel('lang', LANG, 'lang')), h('div.f', h('label', { htmlFor: 'sty' }, 'Caption style'), sel('sty', Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name])), 'style')), h('div.f', h('label', { htmlFor: 'hnd' }, 'Your handle on the clips'), h('input', { type: 'text', id: 'hnd', value: p.handle, placeholder: '@yourname (optional)', oninput: e => { p.handle = e.target.value } })), h('div.f', h('label', { htmlFor: 'crd' }, 'Credit the creator in the post'), credit)),
+    h('div.duo', range('Lowest score to keep', p.min, 0, 90, 5, v => v ? v + ' of 100' : 'Keep all', v => { p.min = v }), range('Most clips to make', p.most, 1, 80, 1, String, v => { p.most = v })),
+    askClaude() && sw(`Let ${claude ? 'Claude' : 'the AI'} pick and title the clips`, p.ai, v => { p.ai = v }, claude ? 'Sends the transcript, not the video, to Claude on your own account.' : 'Sends the transcript, not the video, to the free model on your own server.'),
+    site.accounts.length > 0 && sw('Post them for me when they are done', p.auto, v => { p.auto = v }, 'Schedules the clips on your connected accounts at the best times.'),
+    L && h('small', 'The video plays here at normal speed while Cutloose watches, so a 30 minute video takes 30 minutes. In the next window choose this tab and leave the sound on. A bigger window gives sharper clips.'),
+    h('div', sw('I made this video, or its creator allows clips', false, v => { own = v; go.disabled = !own }, 'Many streamers allow it. Posting without permission can get your account a copyright strike.')), go)
 }
 export const localGet = k => { try { return localStorage.getItem('zac-' + k) } catch { return null } }, localSet = (k, v) => { try { localStorage.setItem('zac-' + k, v) } catch { } }
+
+async function fromLink(L, o) {
+  try { const file = await watch(L, o); if (!file) return; typed = ''; toast('Watched it all. Now finding the clips.'); await begin({ id: crypto.randomUUID(), file, tries: 0, have: {}, o }); tidy() } catch (e) {
+    if (e.tab) { const d = sheet('Play it in its own tab', h('p', e.message + ' Cutloose can still watch it in a separate tab.'), h('p', 'Open the video, come back here, press the red button and choose the tab with the video. Leave the sound on.'), h('div.bar', h('a.btn', { href: L.url, target: '_blank', rel: 'noopener' }, ic('out'), 'Open the video'), h('button.btn.red', { onclick: () => { d.close(); fromLink({ ...L, tab: true }, o) } }, 'Watch that tab'))) } else toast(e.message, true) }
+}
 
 // ---------- working on a video
 const STEPS = [['look', 'Watch', .16], ['sound', 'Listen', .06], ['words', 'Transcribe', .5], ['pick', 'Pick', .12], ['frame', 'Frame', .14]]
@@ -79,14 +91,14 @@ async function begin(job, quiet) {
   job.tries++; await kv.set(PENDING, { id: job.id, file: job.file, tries: job.tries, have: job.have, o: job.o }); if (location.hash && location.hash !== '#home') location.hash = '#home'; else route()
   const lock = await navigator.wakeLock?.request('screen').catch(() => null), up = () => job.paint?.()
   try {
-    const { run } = await import('./engine.js'), r = await run(job.file, { ...job.o, have: job.have, ask: job.o.ai ? askClaude() : null }, (step, p, label, x) => {
+    const { run } = await import('./engine.js'), r = await run(job.file, { ...job.o, have: job.have, ask: job.o.ai ? askClaude() : null, who: aiName() }, (step, p, label, x) => {
       job.step = step; job.p[step] = p; if (label) job.label = label; if (step === 'model') { job.label = label; job.load = p } if (x?.thumb) stageBox?.frame(x.thumb, p)
       if (x?.said) { if (x.key) { job.have[x.key] = x.said; kv.set(PENDING, { id: job.id, file: job.file, tries: job.tries, have: job.have, o: job.o }) } job.said?.(x.said) } if (x?.clip) stageBox?.pop(); up() }, job.ctl.signal)
     if (!r.clips.length) throw new Error(`Nothing scored ${job.o.min} or more. Try again with a lower score or a different length.`)
-    const v = { id: job.id, type: 'video', title: job.o.title, made: Date.now(), dur: r.P.dur, w: r.P.w, h: r.P.h, kind: r.P.kind, cam: r.P.cam, by: r.by }
+    const v = { id: job.id, type: 'video', title: job.o.title, made: Date.now(), dur: r.P.dur, w: r.P.w, h: r.P.h, kind: r.P.kind, cam: r.P.cam, by: r.by, credit: job.o.credit || '' }
     S.media.set(v.id, Promise.resolve({ file: job.file, url: URL.createObjectURL(job.file), media: r.media })); await kv.set('proj:' + v.id, r.P); const kept = await kv.set('file:' + v.id, job.file)
     for (const c of r.clips) { c.type = 'clip'; c.pid = v.id; c.rev = 0; c.made = v.made; c.thumb = await thumb(r.media, c).catch(() => ''); put(c) } put(v)
-    S.job = null; await kv.del(PENDING); pick = v.id; toast(`${many(r.clips.length, 'clip')} found in ${clock((performance.now() - job.t0) / 1000)}`); if (r.note) toast(r.note, true); if (!kept) toast('This device had no room to keep the video, so download your clips before closing the page.', true); location.hash = '#clips'
+    S.job = null; await kv.del(PENDING); pick = v.id; toast(`${many(r.clips.length, 'clip')} found in ${clock((performance.now() - job.t0) / 1000)}`); if (r.note) toast(r.note, true); if (!kept) toast('This device had no room to keep the video, so download your clips before closing the page.', true); location.hash = '#clips'; if (job.o.auto) send(clips().filter(c => c.pid === v.id), { auto: true })
   } catch (e) { S.job = null; await kv.del(PENDING); if (!job.ctl.signal.aborted) { console.error(e); toast(e.message || 'Something went wrong with that video.', true) } route() } finally { lock?.release().catch(() => { }) }
 }
 function running() {
@@ -110,31 +122,41 @@ function shelf() {
     const btn = h('button.btn.sm.red', { onclick: () => { const q = S.queue.find(q => q.id === c.id); q ? q.ctl.abort() : download(c) } }), paint = () => { const q = S.queue.find(q => q.id === c.id), k = q ? 'q' + (q === S.queue[0]) : '-'; ring.hidden = !q; if (q) { ring.style.setProperty('--p', q.p * 100); ring.lastChild.textContent = q === S.queue[0] ? Math.round(q.p * 100) + '%' : 'Next' } if (btn.dataset.k !== k) { btn.dataset.k = k; btn.replaceChildren(ic(q ? 'x' : 'down'), h('span.lbl', q ? 'Stop' : 'Download')); btn.setAttribute('aria-label', (q ? 'Stop making ' : 'Download ') + c.title) } }; paint(); document.addEventListener('making', paint); offs.push(() => document.removeEventListener('making', paint))
     return h('article.card', { style: { '--i': Math.min(i, 12) } }, pic, h('h3', c.title), h('div.acts', btn, h('a.btn.sm.ico', { href: '#clip-' + c.id, 'aria-label': 'Edit ' + c.title }, ic('edit')))) })
   const best = Math.max(...show.map(c => c.score))
-  main.replaceChildren(h('section.band', h('div.bar', h('div', h('h1', many(show.length, 'clip')), h('small', V.some(v => v.id === 'sample') && show.some(isSample) ? 'The pancake clips are samples from an original film made for this page. ' : '', `Best score ${best}`)), h('button.btn', { onclick: () => downloadAll(show) }, ic('down'), 'Download all'), h('button.btn.red', { onclick: choose }, ic('film'), 'New video')),
+  main.replaceChildren(h('section.band', h('div.bar', h('div', h('h1', many(show.length, 'clip')), h('small', V.some(v => v.id === 'sample') && show.some(isSample) ? 'The pancake clips are samples from an original film made for this page. ' : '', `Best score ${best}`)), h('button.btn', { onclick: () => downloadAll(show) }, ic('down'), 'Download all'), site.on && h('button.btn', { onclick: () => send(show) }, ic('cal'), 'Post these'), h('button.btn.red', { onclick: choose }, ic('film'), 'New video')),
     h('div.bar', V.length > 1 ? chips('Video', { '': 'All videos', ...Object.fromEntries(V.map(v => [v.id, v.title.slice(0, 28)])) }, pick, k => { pick = k; route() }) : h('span'), show.length > 1 && chips('Sort', { score: 'Best score', time: 'Order in video', new: 'Newest' }, sort, k => { sort = k; route() })), h('div.shelf' + (show.length < 5 ? '.few' : ''), cards, h('button.more', { onclick: choose, style: { '--i': cards.length } }, ic('film'), h('strong', 'Clip another video'), h('small', 'Or drop a file anywhere on this page')))))
   return () => { hush(); offs.forEach(f => f()) }
 }
 
+function locked() {
+  const pw = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', 'aria-label': 'Password', placeholder: 'Your password' }), b = h('button.btn.red.big', { type: 'submit' }, 'Open Cutloose')
+  const [el, stop] = hero(h('div', h('h1', 'Your clip studio is locked'), h('p', site.ready ? 'Type your password to get in.' : 'This site has no password yet. Add OWNER_PASSWORD and SEAL_KEY on the server first.')), h('div.cta', site.ready && h('form.paste', { onsubmit: async e => { e.preventDefault(); b.disabled = true; try { await api('POST', 'login', { password: pw.value }); await hello(); route(); resume() } catch (x) { toast(x.message, true); b.disabled = false; pw.select() } } }, pw, b))); main.replaceChildren(el); return stop
+}
+document.addEventListener('locked', () => { if (!S.job) route() })
+
 // ---------- moving between screens
 export const go = r => { history.pushState(null, '', '#' + r); route() }
 export function route() {
-  const r = location.hash.slice(1) || 'home', name = r.startsWith('clip-') ? 'clip' : ['clips', 'planner'].includes(r) ? r : 'home', same = view === r; view = r; leave?.(); leave = null
+  const r = location.hash.slice(1) || 'home', name = r.startsWith('clip-') ? 'clip' : ['clips', 'planner'].includes(r) ? r : r.split('?')[0] === 'accounts' ? 'accounts' : 'home', same = view === r; view = r; leave?.(); leave = null; if (site.on && !site.in) { document.documentElement.dataset.view = 'home'; leave = locked(); return }
   document.documentElement.dataset.view = name === 'home' && S.job ? 'run' : name; const tab = name === 'clip' ? 'clips' : name
   for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
-  puck(); badges(); const c = name === 'clip' && clip(r.slice(5)); leave = (name === 'home' ? home() : name === 'planner' ? planner(main) : c ? edit(main, c) : shelf()) || null; if (!same) scrollTo(0, 0)
+  puck(); badges(); const c = name === 'clip' && clip(r.slice(5)); leave = (name === 'home' ? home() : name === 'planner' ? planner(main) : name === 'accounts' ? accountsPage(main) : c ? edit(main, c) : shelf()) || null; if (!same) scrollTo(0, 0)
 }
 const puck = () => { const a = $('nav a[aria-current]'), p = $('#puck'); if (a) { p.style.width = a.offsetWidth + 'px'; p.style.transform = `translateX(${a.offsetLeft}px)` } }
-export function badges() { const n = clips().length, m = list('post').filter(p => p.state === 'planned').length, a = $('#n-clips'), b = $('#n-plan'); a.textContent = n; a.hidden = !n; b.textContent = m; b.hidden = !m; puck() }
+export function badges() { const n = clips().length, m = list('post').filter(p => p.state === 'planned').length + site.posts.filter(p => p.state === 'queued').length, a = $('#n-clips'), b = $('#n-plan'); a.textContent = n; a.hidden = !n; b.textContent = m; b.hidden = !m; puck() }
 addEventListener('hashchange', route); addEventListener('popstate', () => { if (view !== (location.hash.slice(1) || 'home')) route() }); addEventListener('resize', puck); document.fonts.ready.then(puck)
 let over = 0; const film = e => [...(e.dataTransfer?.types || [])].includes('Files')
 addEventListener('dragenter', e => { if (film(e)) { over++; $('#drop').classList.add('on') } }); addEventListener('dragleave', e => { if (film(e) && --over <= 0) { over = 0; $('#drop').classList.remove('on') } }); addEventListener('dragover', e => { if (film(e)) e.preventDefault() })
 addEventListener('drop', e => { if (!film(e)) return; e.preventDefault(); over = 0; $('#drop').classList.remove('on'); const f = e.dataTransfer.files[0]; if (!f) return; if (!/^video\//.test(f.type) && !/\.(mkv|mov|mp4|webm|m4v|ts)$/i.test(f.name)) return toast('That is not a video file.', true); setup(f) })
-addEventListener('beforeunload', e => { if (S.job || S.queue.length) e.preventDefault() })
+addEventListener('beforeunload', e => { if (S.job || S.queue.length || S.sending) e.preventDefault() })
 heard.add(() => { badges(); if (view === 'clips' || view === 'planner' || (view === 'home' && !S.job)) if (!document.querySelector('dialog[open]')) route() })
 
 const boot = async () => {
   const faces = Promise.all(['800 60px Poppins', '60px Anton', '60px Bangers', '60px "Archivo Black"', '600 60px "Instrument Sans"', '800 60px Anybody'].map(f => document.fonts.load(f).catch(() => { })))
-  const [d] = await Promise.all([Promise.race([faces, new Promise(r => setTimeout(r, 2500))]).then(() => fetch('demo/sample.json')).then(r => r.json()).catch(() => null), start()]); S.sample = d; route(); if (cloud.note) toast(cloud.note, true)
-  const j = await kv.get(PENDING); if (j && !S.job) { if (j.tries >= 4) { await kv.del(PENDING); toast(`“${j.o.title}” stopped the page several times, so it was set aside. A shorter file may work.`, true) } else { toast(`Picking up “${j.o.title}” where it stopped`); begin(j) } }
+  const [d] = await Promise.all([Promise.race([faces, new Promise(r => setTimeout(r, 2500))]).then(() => fetch('demo/sample.json')).then(r => r.json()).catch(() => null), start(), hello()]); S.sample = d; route(); if (cloud.note) toast(cloud.note, true)
+  if (!site.on || site.in) resume(); setInterval(async () => { if (!site.in || document.hidden) return; try { if (await syncPosts()) { badges(); if (view === 'planner' && !document.querySelector('dialog[open]')) route() } } catch { } }, 30000)
+}
+async function resume() {
+  const j = await kv.get(PENDING); if (j && !S.job) { if (j.tries >= 4) { await kv.del(PENDING); toast(`“${j.o.title}” stopped the page several times, so it was set aside. A shorter file may work.`, true) } else { toast(`Picking up “${j.o.title}” where it stopped`); begin(j) } return }
+  const r = !S.job && await rescue(); if (r) { const d = sheet('A recording was cut short', h('p', `Cutloose was watching “${r.o.title}” when the page closed. The part it saw is safe.`), h('div.bar', h('button.btn', { onclick: () => { tidy(r); d.close() } }, 'Throw it away'), h('button.btn.red', { onclick: async () => { d.close(); await begin({ id: crypto.randomUUID(), file: r.file, tries: 0, have: {}, o: r.o }); tidy(r) } }, 'Make clips from it'))) }
 }
 boot()

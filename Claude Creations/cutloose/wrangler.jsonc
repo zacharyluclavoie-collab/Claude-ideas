@@ -1,0 +1,11 @@
+{
+  // Everything here is on Cloudflare's free plan. OWNER_PASSWORD and SEAL_KEY are secrets and are never written in this file.
+  "name": "cutloose",
+  "main": "server/index.js",
+  "compatibility_date": "2026-09-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/oauth/*", "/m/*"] },
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "cutloose" }],
+  "kv_namespaces": [{ "binding": "CLIPS" }],
+  "ai": { "binding": "AI" }
+}

@@ -1,0 +1,7 @@
+// How many clips a 31 minute talking video gives, with simulated sound and picture and varied real sentences.
+import fs from 'fs'; import { signals, pick } from '../js/brain.js'
+const src = process.argv.slice(2).map(f => fs.readFileSync(f, 'utf8')).join(' ').replace(/[^A-Za-z.,?!' ]+/g, ' ').split(/(?<=[.?!])\s+/).filter(s => s.split(' ').length > 5 && s.split(' ').length < 24); let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647
+const dur = 1860, words = [], cues = ['No way, what just happened?', 'I can not believe that worked!', 'This is the worst day of my life.', 'So one day I got a call.', 'We did it, let us go!', 'Nobody talks about this, but it matters.']; let t = 1, i = 0
+while (t < dur - 10) { const s = (R() < .12 ? cues[R() * 6 | 0] + ' ' : '') + src[i++ % src.length]; for (const w of s.split(/\s+/)) { const d = .2 + R() * .22; words.push({ w, s: +t.toFixed(2), e: +(t + d).toFixed(2), p: .9 }); t += d + .03 } t += .3 + R() * 1.4 }
+const env = Array.from({ length: dur * 10 }, (_, k) => -26 + 8 * Math.sin(k / 170) * Math.sin(k / 47) + 5 * R()), shots = Array.from({ length: 420 }, (_, k) => ({ t: k * dur / 420, m: 4 + 8 * R(), l: 110, d: 16, f: [[.4, .2, .15, .3]] })), P = { dur, words, env, shots, w: 1920, h: 1080, kind: 'talking', title: 'Test' }
+const t0 = Date.now(), C = pick(P, signals(P), { lo: 15, hi: 60, min: 45 }); console.log(C.length, 'clips scoring 45 or more from 31 minutes, in', Date.now() - t0, 'ms. Scores', C[0].score, 'to', C.at(-1).score, 'sentences', src.length); if (C.length < 20) process.exit(1)
