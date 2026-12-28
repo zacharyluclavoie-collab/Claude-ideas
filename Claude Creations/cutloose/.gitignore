@@ -1,5 +1,5 @@
-model/*.bin
-lib/*.wasm
+model/encoder-*.bin
+model/decoder-*.bin
 lib/transformers.mjs
 dist/
 .wrangler/

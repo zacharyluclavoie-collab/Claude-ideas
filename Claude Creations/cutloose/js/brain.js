@@ -86,6 +86,18 @@ export function pick(P, S, { lo, hi, min }) {
     const c = score(P, S, s, e); if (c.score < min || (c.text && out.some(q => q.text && same(c.text, q.text)))) continue; out.push({ ...c, s, e }); if (out.length >= 120) break }
   return out.map(c => trim(P, c)).sort((a, b) => b.score - a.score)
 }
+// The best clip that contains a chosen moment.
+export function around(P, S, a, b, lo, hi) {
+  const st = S.S.map(([i, j]) => [P.words[i].s, P.words[j - 1].e]); let best = null
+  for (const [s] of st) if (s <= a + .01 && s > a - hi * .75) for (const [, e] of st) if (e >= b - .01 && e - s >= lo && e - s <= hi) { const c = score(P, S, s, e); if (!best || c.score > best.score) best = { ...c, s, e } }
+  if (!best) { const L = Math.min(P.dur, Math.max(lo, Math.min(hi, b - a + 12))), s = Math.max(0, Math.min(P.dur - L, a - L * .4)); best = { ...score(P, S, s, s + L), s, e: s + L } }
+  return trim(P, best)
+}
+// The strongest couple of seconds late in a clip, for showing first.
+export function peek(c) {
+  const n = c.e - c.s; if (n < 12) return null; const lo = c.s + Math.max(4, n * .35), hi = c.e - .8, at = t => c.env[Math.round((t - c.s) * 10)] ?? -70, H = (c.hits || []).filter(t => t > lo && t < hi); let p = H.sort((a, b) => at(b) - at(a))[0]; if (p == null) { p = lo; for (let t = lo; t < hi; t += .1) if (at(t) > at(p)) p = t }
+  const W = c.words.filter(w => !w.off), w = W.findLast(w => w.s <= p && w.s > p - 1.2), a = w ? w.s - .04 : p - .4, z = W.find(w => w.e >= a + 1.3 && w.e <= a + 2.6); return [+a.toFixed(2), +Math.min(c.e, z ? z.e + .06 : a + 1.8).toFixed(2)]
+}
 function trim(P, c) { const next = P.words.find(w => w.s >= c.e - .01), prev = P.words.findLast(w => w.e <= c.s + .01), late = P.env.slice(Math.ceil(c.e * 10), Math.ceil(c.e * 10) + 14); const tail = .35 + (max(late.map(v => g((v + 32) / 12))) > .5 ? .9 : 0)
   return { ...c, s: +Math.max(prev?.e || 0, c.s - .2, 0).toFixed(2), e: +Math.min(c.e + tail, next ? next.s - .02 : 1e9, P.dur).toFixed(2) } }
 

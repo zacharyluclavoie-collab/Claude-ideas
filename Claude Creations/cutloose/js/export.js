@@ -1,12 +1,14 @@
 // Makes the finished 1080x1920 MP4 in the browser, using the same drawing code as the preview.
 import { M, frames, pcm, rest } from './media.js'
+import { cues, sound } from './sfx.js'
 import { frame, plan, toSrc, W, H } from './look.js'
 
 async function mix(m, c, P) {
   const src = await pcm(m, c.s, c.e); if (!src) return null; const r = 48000, o = new OfflineAudioContext(2, Math.ceil(P.dur * r), r), b = o.createBuffer(src.data.length, src.data[0].length, src.rate); src.data.forEach((d, i) => b.copyToChannel(d, i)); let out = o.createGain()
   for (const k of P.K) { const s = o.createBufferSource(), g = o.createGain(), L = k.b - k.a, f = Math.min(.012, L / 4); s.buffer = b; g.gain.setValueAtTime(0, k.t); g.gain.linearRampToValueAtTime(1, k.t + f); g.gain.setValueAtTime(1, k.t + L - f); g.gain.linearRampToValueAtTime(0, k.t + L); s.connect(g).connect(out); s.start(k.t, k.a - c.s, L) }
   if (c.voice) { const hp = o.createBiquadFilter(), pr = o.createBiquadFilter(), cp = o.createDynamicsCompressor(); hp.type = 'highpass'; hp.frequency.value = 85; pr.type = 'peaking'; pr.frequency.value = 3200; pr.gain.value = 2.5; pr.Q.value = .8; cp.threshold.value = -24; cp.ratio.value = 3; cp.attack.value = .006; cp.release.value = .18; out = out.connect(hp).connect(pr).connect(cp) }
-  out.connect(o.destination); const a = await o.startRendering(), g = 10 ** ((-14 - await loudness(a)) / 20)
+  out.connect(o.destination); for (const [t, k] of cues(c, P)) sound(o, o.destination, t, k)
+  const a = await o.startRendering(), g = 10 ** ((-14 - await loudness(a)) / 20)
   for (let ch = 0; ch < 2; ch++) { const d = a.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= g }
   // limiter: look ahead 4 ms and never go past -1 dB
   const A = a.getChannelData(0), B = a.getChannelData(1), top = .89, n = 192, need = new Float32Array(A.length).fill(1); for (let i = 0; i < A.length; i++) { const p = Math.max(Math.abs(A[i]), Math.abs(B[i])); if (p > top) { const q = top / p; for (let j = Math.max(0, i - n); j <= i; j++) if (need[j] > q) need[j] = q } } let q = 1; for (let i = 0; i < A.length; i++) { q = need[i] < q ? need[i] + (q - need[i]) * .95 : q + (need[i] - q) * .0004; if (q > need[i] && i % 1 === 0) q = Math.min(q, need[i] + (q - need[i]) * .9); A[i] = Math.max(-top, Math.min(top, A[i] * q)); B[i] = Math.max(-top, Math.min(top, B[i] * q)) }

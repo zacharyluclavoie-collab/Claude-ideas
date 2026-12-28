@@ -19,17 +19,19 @@ export function keeps(c) {
       const e = x + (i ? p : 0), s = y - p; if (s - e > .2) { if (e - a > .08) k.push([a, e]); a = s } }
     if (B - a > .05) k.push([a, B]) }
   for (const w of c.words.filter(w => w.off)) k = k.flatMap(([a, b]) => w.e <= a || w.s >= b ? [[a, b]] : [[a, w.s], [w.e, b]].filter(([x, y]) => y - x > .06))
-  let t = 0; return k.map(([a, b]) => { const r = { a, b, t }; t += b - a; return r })
+  const z = c.tease && c.tease[0] >= A && c.tease[1] <= B + .01 && B - A > 8 && k.length ? 1 : 0; if (z) k.unshift(c.tease)      // the best second plays first
+  let t = 0; return k.map(([a, b], i) => { const r = { a, b, t }; if (z && !i) r.z = 1; t += b - a; return r })
 }
 export const span = K => K.length ? K.at(-1).t + K.at(-1).b - K.at(-1).a : 0
 export const toSrc = (K, t) => { const k = K.findLast(k => t >= k.t - 1e-6) || K[0]; return Math.min(k.b, k.a + t - k.t) }
-export const toOut = (K, s) => { for (const k of K) if (s <= k.b) return k.t + Math.max(0, s - k.a); return span(K) }
+export const toOut = (K, s) => { for (const k of K) if (!k.z && s <= k.b) return k.t + Math.max(0, s - k.a); return span(K) }
 
 const mc = new OffscreenCanvas(8, 8).getContext('2d'), wid = (f, t) => { mc.font = f; return mc.measureText(t).width }
 export function chunks(c, K) {        // words grouped into short caption lines, on the finished clip's clock
   const st = STYLES[c.style] || STYLES.pop, out = []; let cur = []
   const Wd = c.words.filter(w => !w.off && w.s < c.e && w.e > c.s).map(w => ({ w: st.up ? w.w.toUpperCase() : w.w, a: toOut(K, w.s), b: toOut(K, w.e), src: w }))
-  Wd.forEach((w, i) => { cur.push(w); const n = Wd[i + 1]; if (!n || cur.length >= st.n || /[.?!…]$/.test(w.w) || n.a - w.b > .45 || cur.reduce((s, q) => s + q.w.length + 1, 0) + n.w.length > (st.n > 4 ? 30 : 22)) { out.push(cur); cur = [] } })
+  if (K[0]?.z) { const [A, B] = c.tease; Wd.unshift(...c.words.filter(w => !w.off && w.s >= A - .05 && w.e <= B + .1).map(w => ({ w: st.up ? w.w.toUpperCase() : w.w, a: Math.max(0, w.s - A), b: Math.min(B, w.e) - A, src: w, z: 1 }))) }
+  Wd.forEach((w, i) => { cur.push(w); const n = Wd[i + 1]; if (!n || w.z !== n.z || cur.length >= st.n || /[.?!…]$/.test(w.w) || n.a - w.b > .45 || cur.reduce((s, q) => s + q.w.length + 1, 0) + n.w.length > (st.n > 4 ? 30 : 22)) { out.push(cur); cur = [] } })
   return out.map((q, i) => ({ w: q, a: q[0].a, b: Math.min(q.at(-1).b + .35, out[i + 1] ? out[i + 1][0].a : 1e9) }))
 }
 export function plan(c) { const K = keeps(c); return { K, dur: span(K), lines: chunks(c, K) } }
@@ -50,6 +52,7 @@ export function frame(x, img, iw, ih, c, P, t) {
   else crop(lay === 'centre' ? c.aimX ?? .5 : ax, .46, zoom, -30, -30, W + 60, H + 60)
   x.restore()
   if (c.shade !== false && c.style !== 'none') { const g = x.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(20,6,12,0)'); g.addColorStop(1, 'rgba(20,6,12,.5)'); x.fillStyle = g; x.fillRect(0, H * .55, W, H * .45) }
+  const fl = P.K[0]?.z ? t - P.K[1].t : 9; if (fl >= 0 && fl < .18) { x.fillStyle = `rgba(255,241,228,${(1 - fl / .18) * .9})`; x.fillRect(0, 0, W, H) }
   captions(x, c, P, t); if (c.headOn && c.head) headline(x, c, t, P.dur)
   if (c.handle) { x.save(); x.font = '600 34px "Instrument Sans"'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.82)'; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 10; x.fillText(c.handle, W / 2, H - 300); x.restore() }
   if (c.bar) { x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, H - 14, W, 14); x.fillStyle = c.ink || '#ff4d2e'; x.fillRect(0, H - 14, W * c01(t / P.dur), 14) }

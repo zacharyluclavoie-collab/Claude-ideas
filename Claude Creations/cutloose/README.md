@@ -11,8 +11,10 @@ Paste a long video, get a week of vertical clips, and have them posted at your b
 - Plans posts on a calendar with reminders, and charts the views you type in.
 - If the tab closes while it works, the next visit carries on from the words already transcribed.
 
-- **Links (own site only):** plays a YouTube video in the page and records it as it plays. Twitch, Kick and videos that block embedding are watched in their own tab. Needs Chrome or Edge on a computer, and takes as long as the video.
-- **Posting (own site only):** connects YouTube, TikTok and Instagram through their official APIs, schedules clips at the best hours, retries safely, never posts twice, collects views, and shifts the hours toward what works for you after 8 posts.
+- **Links (websites, not the page inside Claude):** plays a YouTube video in the page and records it as it plays. Twitch, Kick and videos that block embedding are watched in their own tab. Needs Chrome or Edge on a computer, and takes as long as the video.
+- **While it watches:** see the sound live, press “Mark this moment” to guarantee a clip, or watch only part of a video.
+- **Extras:** open with the best second, sound effects made from scratch, search every word and clip it, subtitles file, share menu on phones, a “Clip this” bookmark button.
+- **Posting (Cloudflare site only):** connects YouTube, TikTok and Instagram through their official APIs, schedules clips at the best hours, retries safely, never posts twice, collects views, and shifts the hours toward what works for you after 8 posts.
 
 ## Limits set by the platforms
 | Platform | Before they approve your app | After |
@@ -23,7 +25,10 @@ Paste a long video, get a week of vertical clips, and have them posted at your b
 
 Only post videos you made or whose creator allows clips. The score is an estimate; nobody can promise views. The spoken language has to be chosen.
 
-## Put it online
+## The free website (GitHub Pages)
+Everything except posting by itself. In the repository: Settings, Pages, Source “Deploy from a branch”, choose this branch and `/ (root)`, Save. A few minutes later it is at https://zacharyluclavoie-collab.github.io/claude-ideas/cutloose/ and updates with every push. The speech model is not in git, so the page fetches it from Hugging Face and jsDelivr the first time and keeps it.
+
+## Automatic posting (Cloudflare)
 Needs a free Cloudflare account. From this folder:
 
     npm i -g wrangler
@@ -37,6 +42,7 @@ Then open the address it prints, sign in, and follow the steps under Accounts. N
 ## Tests
     WRANGLER=$(which wrangler) node tests/server.mjs    # posting, crashes, duplicates, security, with stand-in platforms
     WRANGLER=$(which wrangler) node tests/site.js       # the whole journey in a browser (needs Playwright, run build.sh first)
+    TF=<transformers.web.min.js 4.3.2> node tests/pages.js   # the free website as GitHub serves it
     node tests/timing.mjs
     python3 tests/serve.py & node tests/t1.js run       # also: edit, dl, resume
 

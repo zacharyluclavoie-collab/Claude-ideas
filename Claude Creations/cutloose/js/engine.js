@@ -1,6 +1,6 @@
 // Runs the whole job in order and reports progress. Speech and faces run in workers so the page stays smooth.
 import { open, hear, skim, frames } from './media.js'
-import { signals, pick, direct, plain, sentences, join, same } from './brain.js'
+import { signals, pick, direct, plain, around, peek, sentences, join, same } from './brain.js'
 
 class Ear {
   constructor(onLoad) { this.w = new Worker(new URL('./ear.js', import.meta.url), { type: 'module' }); this.n = 0; this.q = new Map(); this.w.onmessage = ({ data: d }) => { if ('load' in d) return onLoad?.(d.load); const p = this.q.get(d.id); this.q.delete(d.id); d.err ? p?.[1](new Error(d.err)) : p?.[0](d.ok) }; this.w.onerror = e => { for (const p of this.q.values()) p[1](new Error('The speech engine stopped: ' + (e.message || 'out of memory'))); this.q.clear() } }
@@ -49,7 +49,9 @@ export async function run(file, o, on, signal) {
     if (o.ask && P.words.length > 12) try { on('pick', .1, who + ' is reading the transcript'); C = await direct(o.ask, P, sg, o, p => on('pick', .1 + p * .8, who + ' is reading the transcript'), signal); if (C.length) by = who } catch (e) { if (signal?.aborted) throw e; note = e?.code === 'rate_limited' ? who + ' is busy, so clips were picked by measurement alone.' : e?.code === 'not_granted' ? who + ' was not allowed on this page, so clips were picked by measurement alone.' : /allowance/.test(e?.message) ? e.message + ' Clips were picked by measurement alone.' : who + ' did not answer, so clips were picked by measurement alone.' }
     // measured picks fill in what Claude skipped, such as moments with no speech
     for (const c of pick(P, sg, o)) if (!C.some(q => Math.min(c.e, q.e) - Math.max(c.s, q.s) > .2 * Math.min(c.e - c.s, q.e - q.s) || (c.text && same(c.text, q.text)))) C.push(c)
-    C = C.filter(c => c.score >= o.min || c.copy).sort((a, b) => b.score - a.score); if (o.most) C = C.slice(0, o.most)
+    // a moment the person marked while watching always becomes a clip; people press just after it happens
+    for (const t of o.marks || []) { const q = Math.max(0, Math.min(m.dur - 1, t - 3)); let c = C.find(c => c.s <= q && c.e >= q); if (!c) { c = around(P, sg, q, q + .5, o.lo, o.hi); C = C.filter(x => x.marked || Math.min(c.e, x.e) - Math.max(c.s, x.s) <= .4 * Math.min(c.e - c.s, x.e - x.s)); C.push(c) } if (!c.marked) { c.marked = true; c.why.unshift({ k: 'entertainment', good: true, text: 'You marked this moment while watching', at: null }) } }
+    C = C.filter(c => c.marked || c.score >= o.min || c.copy).sort((a, b) => b.score - a.score); if (o.most) { let n = C.filter(c => c.marked).length; C = C.filter(c => c.marked || n++ < o.most) }
     lap('pick'); const clips = C.map((c, i) => build(P, c, o, i))
     for (let i = 0; i < clips.length; i++) { signal?.throwIfAborted(); on('frame', i / clips.length, 'Framing each clip'); await track(m, clips[i], P); on('frame', (i + 1) / clips.length, 'Framing each clip', { clip: clips[i] }) }
     lap('all'); return { P, clips, by, note, media: m }
@@ -58,7 +60,8 @@ export async function run(file, o, on, signal) {
 export function build(P, c, o, i = 0) {
   const words = P.words.filter(w => w.s >= c.s - .02 && w.e <= c.e + .1 && w.s < c.e).map(w => ({ ...w })), env = P.env.slice(Math.round(c.s * 10), Math.round(c.e * 10)), base = plain({ words, kind: c.kind }, P.title), k = c.copy, copy = k ? { ...base, ...Object.fromEntries(Object.entries(k).filter(([, v]) => v?.length)) } : base
   const hits = []; let q = -9; const m = Math.max(-60, ...env); env.forEach((v, j) => { const p = env.slice(Math.max(0, j - 6), j); if (j > 5 && v > m - 5 && v - p.reduce((a, b) => a + b, 0) / p.length > 11 && j - q > 25 && env.length - j > 14) { hits.push(+(c.s + j / 10).toFixed(2)); q = j } })
-  return { id: crypto.randomUUID(), s: c.s, e: c.e, score: c.score, parts: c.parts, kind: c.kind, why: c.why.slice(0, 8), words, env, hits: hits.slice(0, 5), copy, title: copy.titles[0] || 'Untitled clip', head: copy.hooks[0] || '', headOn: true, style: o.style || 'pop', layout: P.cam ? 'split' : P.w / P.h < .8 ? 'centre' : 'follow', cam: P.cam, tight: true, zoom: .5, punch: true, voice: true, bar: false, handle: o.handle || '', state: 'draft' }
+  const best = o.tease ? peek({ s: c.s, e: c.e, words, env, hits }) : null
+  return { id: crypto.randomUUID(), sfx: !!o.sfx, marked: !!c.marked, tease: best, s: c.s, e: c.e, score: c.score, parts: c.parts, kind: c.kind, why: c.why.slice(0, 8), words, env, hits: hits.slice(0, 5), copy, title: copy.titles[0] || 'Untitled clip', head: copy.hooks[0] || '', headOn: true, style: o.style || 'pop', layout: P.cam ? 'split' : P.w / P.h < .8 ? 'centre' : 'follow', cam: P.cam, tight: true, zoom: .5, punch: true, voice: true, bar: false, handle: o.handle || '', state: 'draft' }
 }
 
 // Where to point the vertical crop: the face that is talking, moved like a calm camera operator.

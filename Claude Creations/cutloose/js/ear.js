@@ -4,14 +4,25 @@ const base = new URL('../', self.location.href).href
 ort.env.wasm.wasmPaths = { wasm: base + 'lib/ort-wasm-simd-threaded.wasm' }; ort.env.wasm.numThreads = 1
 let asr, eye
 const SIZE = 91e6; let got = 0
+// Big files sit next to the page when the host has room for them. On a small host they come from their free public homes, and are kept for next time.
+const FAR = { 'model/encoder-0.bin': 'encoder_model', 'model/decoder-0.bin': 'decoder_model_merged' }, HUB = 'https://huggingface.co/onnx-community/whisper-base_timestamped/resolve/608c49e61301901684bc36cac8f74b95ff6b5a8e/onnx/'
+const TF = ['https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js', 'https://unpkg.com/@huggingface/transformers@4.3.2/dist/transformers.web.min.js'], TFSUM = 'ecaf2c7dce4bcbe882d1ec6e67c2f537720e0e47169e5f7e60f2c019fba91682'
+const near = p => fetch(base + p, { method: 'HEAD' }).then(r => r.ok && !/html/.test(r.headers.get('content-type') || ''), () => false)
+async function kept(u) { let c = null; try { c = await caches.open('cutloose-models'); const r = await c.match(u); if (r) return r } catch { } const r = await fetch(u); if (!r.ok || !c) return r; c.put(u, r.clone()).catch(() => { }); return r }
+async function engine() {
+  if (await near('lib/transformers.mjs')) return import('../lib/transformers.mjs'); let last
+  for (const u of TF) try { const b = await (await kept(u)).arrayBuffer(), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join(''); if (sum !== TFSUM) throw new Error('The speech engine file was not the expected one, so it was not used.')
+    const s = new TextDecoder().decode(b).replace(/from ?"onnxruntime-(web\/webgpu|web|common)"/g, `from"${base}lib/ort.mjs"`); return await import(URL.createObjectURL(new Blob([s], { type: 'text/javascript' }))) } catch (e) { last = e }
+  throw last
+}
 async function bytes(paths) {
-  const out = []
-  for (const p of paths) { const r = await fetch(base + p); if (!r.ok) throw new Error('A part of the speech model did not load (code ' + r.status + '). Check your connection and try again.')
+  const out = [], far = FAR[paths[0]] && !await near(paths[0]) ? [HUB + FAR[paths[0]] + '_quantized.onnx'] : null
+  for (const p of far || paths) { const r = far ? await kept(p) : await fetch(base + p); if (!r.ok) throw new Error('A part of the speech model did not load (code ' + r.status + '). Check your connection and try again.')
     const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); got += value.length; postMessage({ load: Math.min(1, got / SIZE) }) } }
   return new Blob(out)
 }
 async function loadAsr() {
-  const T = await import('../lib/transformers.mjs'), { env } = T
+  const T = await engine(), { env } = T
   const [enc, dec] = await Promise.all([bytes(['model/encoder-0.bin']), bytes(['model/decoder-0.bin', 'model/decoder-1.bin', 'model/decoder-2.bin'])])
   const real = self.fetch.bind(self), js = async n => (await real(base + 'model/' + n + '.json')).json()
   env.allowRemoteModels = false; env.allowLocalModels = true; env.localModelPath = base + 'model/'; env.useBrowserCache = false
