@@ -1,5 +1,6 @@
 // Runs the whole job in order and reports progress. Speech and faces run in workers so the page stays smooth.
-import { open, hear, skim, frames } from './media.js'
+import { open, hear, skim, frames, trim } from './media.js'
+import { find } from './screen.js'
 import { signals, pick, direct, plain, around, peek, sentences, join, same } from './brain.js'
 
 class Ear {
@@ -18,7 +19,8 @@ function pieces(env, dur) {          // cut the sound into chunks of up to 28 s,
 
 export async function run(file, o, on, signal) {
   const who = o.who || 'Claude', T0 = performance.now(), took = {}, lap = k => { took[k] = +((performance.now() - T0) / 1000).toFixed(1) }
-  on('open', 0, 'Opening the video'); const m = await open(file), P = { title: o.title, dur: m.dur, w: m.w, h: m.h, fps: m.fps, words: [], shots: [], took }
+  on('open', 0, 'Opening the video'); const m = await open(file); let A = 0, B = m.dur, box = null; if (o.rec) { on('open', .3, 'Finding the video in your recording'); const q = await find(m, signal); A = q.from; B = q.to; if (q.box[2] * q.box[3] < .97) { box = q.box; trim(m, box) } }
+  const P = { box, part: [A, B], title: o.title, dur: m.dur, w: m.w, h: m.h, fps: m.fps, words: [], shots: [], took }
   if (m.dur < 4) throw new Error('That video is under 4 seconds, so there is nothing to clip.')
   if (m.dur > 4 * 3600) throw new Error('That video is over 4 hours. Split it first, because a browser tab runs out of memory.')
   on('open', 1, '', { media: m, P }); let load = 0
@@ -29,6 +31,7 @@ export async function run(file, o, on, signal) {
     // look
     const E = new Edges(); let prev = null, pt = 0
     await skim(m, async (cv, t, i, n) => {
+      if (t < A || t > B) { prev = null; pt = t; return }
       const w = cv.width, h = cv.height, x = cv.getContext('2d', { willReadFrequently: true }), px = x.getImageData(0, 0, w, h).data, G = new Uint8Array(w * h); let l = 0; for (let k = 0; k < G.length; k++) l += G[k] = (px[k * 4] * 77 + px[k * 4 + 1] * 150 + px[k * 4 + 2] * 29) >> 8
       let d = 0, ed = 0; if (prev) for (let k = 0; k < G.length; k += 3) d += Math.abs(G[k] - prev[k]); for (let k = 0; k < G.length - w - 1; k += 5) ed += Math.abs(G[k] - G[k + 1]) + Math.abs(G[k] - G[k + w])
       const every = Math.max(1, Math.round(n / 90)), f = i % every ? null : await faces(cv, .55); E.add(G, w, h); prev = G
@@ -38,7 +41,7 @@ export async function run(file, o, on, signal) {
     const F = P.shots.filter(s => s.f); P.cam = m.w > m.h ? facecam(F.map(s => s.f), E) : null; const rate = F.length ? F.filter(s => s.f.length).length / F.length : 0
     P.kind = P.cam ? 'gameplay' : rate > .4 ? 'talking' : 'other'; lap('look')
     // hear
-    const snd = await hear(m, p => on('sound', p, 'Listening to the sound'), signal); P.env = [...snd.env].map(v => +v.toFixed(1)); on('sound', 1, '', { env: P.env }); lap('sound')
+    const snd = await hear(m, p => on('sound', p, 'Listening to the sound'), signal); if (o.rec && snd.env.every(v => v < -60)) throw new Error('That recording has no sound, so there is nothing to listen to. Record it again and check that you can hear the video while it plays.'); P.env = [...snd.env].map((v, i) => i / 10 < A || i / 10 > B ? -70 : +v.toFixed(1)); on('sound', 1, '', { env: P.env }); lap('sound')
     if (!snd.silent) {
       const J = pieces(P.env, m.dur), R = Array(J.length); let at = 0, done = 0
       await Promise.all(ears.map(async e => { while (at < J.length) { const i = at++, [a, b] = J[i], q = snd.pcm.slice(Math.round(a * 16000), Math.round(b * 16000)); signal?.throwIfAborted(); const key = a.toFixed(1); R[i] = o.have?.[key] ?? await e.ask({ do: 'hear', pcm: q, at: a, lang: o.lang || '' }, [q.buffer]); done += b - a; on('words', Math.min(1, done / J.reduce((s, [x, y]) => s + y - x, 0)), 'Writing down every word', { said: R[i], key }) } }))
@@ -51,6 +54,7 @@ export async function run(file, o, on, signal) {
     for (const c of pick(P, sg, o)) if (!C.some(q => Math.min(c.e, q.e) - Math.max(c.s, q.s) > .2 * Math.min(c.e - c.s, q.e - q.s) || (c.text && same(c.text, q.text)))) C.push(c)
     // a moment the person marked while watching always becomes a clip; people press just after it happens
     for (const t of o.marks || []) { const q = Math.max(0, Math.min(m.dur - 1, t - 3)); let c = C.find(c => c.s <= q && c.e >= q); if (!c) { c = around(P, sg, q, q + .5, o.lo, o.hi); C = C.filter(x => x.marked || Math.min(c.e, x.e) - Math.max(c.s, x.s) <= .4 * Math.min(c.e - c.s, x.e - x.s)); C.push(c) } if (!c.marked) { c.marked = true; c.why.unshift({ k: 'entertainment', good: true, text: 'You marked this moment while watching', at: null }) } }
+    if (A > 0 || B < m.dur) C = C.map(c => ({ ...c, s: Math.max(c.s, A), e: Math.min(c.e, B) })).filter(c => c.e - c.s >= Math.min(8, o.lo * .6))
     C = C.filter(c => c.marked || c.score >= o.min || c.copy).sort((a, b) => b.score - a.score); if (o.most) { let n = C.filter(c => c.marked).length; C = C.filter(c => c.marked || n++ < o.most) }
     lap('pick'); const clips = C.map((c, i) => build(P, c, o, i))
     for (let i = 0; i < clips.length; i++) { signal?.throwIfAborted(); on('frame', i / clips.length, 'Framing each clip'); await track(m, clips[i], P); on('frame', (i + 1) / clips.length, 'Framing each clip', { clip: clips[i] }) }
@@ -61,7 +65,7 @@ export function build(P, c, o, i = 0) {
   const words = P.words.filter(w => w.s >= c.s - .02 && w.e <= c.e + .1 && w.s < c.e).map(w => ({ ...w })), env = P.env.slice(Math.round(c.s * 10), Math.round(c.e * 10)), base = plain({ words, kind: c.kind }, P.title), k = c.copy, copy = k ? { ...base, ...Object.fromEntries(Object.entries(k).filter(([, v]) => v?.length)) } : base
   const hits = []; let q = -9; const m = Math.max(-60, ...env); env.forEach((v, j) => { const p = env.slice(Math.max(0, j - 6), j); if (j > 5 && v > m - 5 && v - p.reduce((a, b) => a + b, 0) / p.length > 11 && j - q > 25 && env.length - j > 14) { hits.push(+(c.s + j / 10).toFixed(2)); q = j } })
   const best = o.tease ? peek({ s: c.s, e: c.e, words, env, hits }) : null
-  return { id: crypto.randomUUID(), sfx: !!o.sfx, marked: !!c.marked, tease: best, s: c.s, e: c.e, score: c.score, parts: c.parts, kind: c.kind, why: c.why.slice(0, 8), words, env, hits: hits.slice(0, 5), copy, title: copy.titles[0] || 'Untitled clip', head: copy.hooks[0] || '', headOn: true, style: o.style || 'pop', layout: P.cam ? 'split' : P.w / P.h < .8 ? 'centre' : 'follow', cam: P.cam, tight: true, zoom: .5, punch: true, voice: true, bar: false, handle: o.handle || '', state: 'draft' }
+  return { id: crypto.randomUUID(), box: P.box || null, sfx: !!o.sfx, marked: !!c.marked, tease: best, s: c.s, e: c.e, score: c.score, parts: c.parts, kind: c.kind, why: c.why.slice(0, 8), words, env, hits: hits.slice(0, 5), copy, title: copy.titles[0] || 'Untitled clip', head: copy.hooks[0] || '', headOn: true, style: o.style || 'pop', layout: P.cam ? 'split' : P.w / P.h < .8 ? 'centre' : 'follow', cam: P.cam, tight: true, zoom: .5, punch: true, voice: true, bar: false, handle: o.handle || '', state: 'draft' }
 }
 
 // Where to point the vertical crop: the face that is talking, moved like a calm camera operator.

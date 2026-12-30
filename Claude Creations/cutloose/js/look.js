@@ -36,10 +36,12 @@ export function chunks(c, K) {        // words grouped into short caption lines,
 }
 export function plan(c) { const K = keeps(c); return { K, dur: span(K), lines: chunks(c, K) } }
 
-function cover(x, img, sx, sy, sw, sh, dx, dy, dw, dh) { x.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) }
+let ox = 0, oy = 0
+function cover(x, img, sx, sy, sw, sh, dx, dy, dw, dh) { x.drawImage(img, sx + ox, sy + oy, sw, sh, dx, dy, dw, dh) }
 const aim = (path, t) => { if (!path?.length) return .5; let i = path.findIndex(p => p[0] > t); if (i < 0) return path.at(-1)[1]; if (!i) return path[0][1]; const [a, x] = path[i - 1], [b, y] = path[i]; return path[i][2] ? x : mix(x, y, (t - a) / (b - a || 1)) }
 
-export function frame(x, img, iw, ih, c, P, t) {
+export function frame(x, img, iw, ih, c, P, t, from) {
+  if (from) { ox = from[0] * iw; oy = from[1] * ih; iw *= from[2]; ih *= from[3] } else ox = oy = 0      // the part of the picture to use
   const src = toSrc(P.K, t), ki = P.K.findLastIndex(k => t >= k.t - 1e-6), k = P.K[ki] || P.K[0], z0 = c.zoom ?? .5
   const alt = c.punch !== false && ki % 2 ? .1 * z0 * 2 : 0, into = c.punch !== false ? out3((t - (k?.t || 0)) / .18) : 1, hit = (c.hits || []).findLast(h => toOut(P.K, h) <= t + .02 && t - toOut(P.K, h) < 1.1), hp = hit == null ? 9 : t - toOut(P.K, hit)
   const boom = hp < 1.1 ? Math.exp(-hp * 4.2) * .16 * z0 * 2 : 0, drift = .035 * z0 * ease((t - (k?.t || 0)) / 6), zoom = 1 + alt * into + boom + drift, sh = hp < .5 ? Math.exp(-hp * 7) * 26 * z0 : 0

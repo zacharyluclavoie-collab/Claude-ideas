@@ -16,6 +16,6 @@ export class Player {
     this.t = Math.max(k.t, Math.min(k.t + k.b - k.a, k.t + v.currentTime - k.a)); this.noise(); this.draw(); this.onTick?.(this.t)
   }
   noise() { const a = this.was ?? 0, b = this.was = this.t; if (!this.Q.length || this.v[this.a].muted || b <= a && b > .3 || b - a > .5) return; for (const [t, k] of this.Q) if (b < a ? t <= b : t > a && t <= b || !a && t <= b) { this.ctx ??= new AudioContext(); this.ctx.resume().catch(() => { }); sound(this.ctx, this.ctx.destination, this.ctx.currentTime + .005, k) } }
-  draw() { const v = this.v[this.a]; if (!this.P || v.readyState < 2 || v.seeking && this.on) return; const x = this.x, s = this.cv.width / W; x.setTransform(s, 0, 0, s, 0, 0); frame(x, v, v.videoWidth, v.videoHeight, this.c, this.P, this.t) }
+  draw() { const v = this.v[this.a]; if (!this.P || v.readyState < 2 || v.seeking && this.on) return; const x = this.x, s = this.cv.width / W; x.setTransform(s, 0, 0, s, 0, 0); frame(x, v, v.videoWidth, v.videoHeight, this.c, this.P, this.t, this.c.box) }
   end() { this.pause(); this.ctx?.close().catch(() => { }); this.ctx = null; for (const v of this.v) { v.removeAttribute('src'); v.load() } }
 }
