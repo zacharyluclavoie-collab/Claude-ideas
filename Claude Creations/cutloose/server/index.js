@@ -12,10 +12,15 @@ const sha = s => crypto.subtle.digest('SHA-256', enc.encode(s))
 const aes = async env => crypto.subtle.importKey('raw', await sha('seal:' + env.SEAL_KEY), 'AES-GCM', false, ['encrypt', 'decrypt'])
 const seal = async (env, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(env), enc.encode(JSON.stringify(o)))) }
 const unseal = async (env, s) => { const [iv, d] = s.split('.'); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(iv) }, await aes(env), un64(d)))) }
-const mac = async (env, s) => b64(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(env.SEAL_KEY + '|' + env.OWNER_PASSWORD), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(s)))
+const mac = async (env, s) => b64(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(env.SEAL_KEY + '|' + await lock(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(s)))
 const same = async (a, b) => { const [x, y] = (await Promise.all([sha(a), sha(b)])).map(q => new Uint8Array(q)); let d = 0; for (let i = 0; i < 32; i++) d |= x[i] ^ y[i]; return !d }
-const ready = env => (env.SEAL_KEY || '').length >= 24 && (env.OWNER_PASSWORD || '').length >= 10
-async function inside(req, env) { const c = /(?:^|; )cut=([^;]+)/.exec(req.headers.get('cookie') || '')?.[1]; if (!c || !ready(env)) return false; const [until, m] = decodeURIComponent(c).split('~'); return +until > sec() && !!m && same(m, await mac(env, 'in' + until)) }
+// The password is either a server secret, or chosen by the owner on the first visit with a one-time setup link. Only a keyed fingerprint of it is stored.
+const print = async (env, salt, p) => b64(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode('pass:' + env.SEAL_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(salt + '|' + p)))
+const lock = async env => (env.OWNER_PASSWORD || '').length >= 10 ? env.OWNER_PASSWORD : (await one(env, "SELECT v FROM site WHERE k='pass'"))?.v || ''
+const ready = async env => (env.SEAL_KEY || '').length >= 24 && !!await lock(env)
+const right = async (env, p) => { const L = await lock(env); if (env.OWNER_PASSWORD === L) return same(p, L); const [salt, x] = L.split('~'); return same(await print(env, salt, p), x) }
+const enter = async (env, url) => { const until = sec() + 60 * DAY; return json({ ok: true }, 200, { 'set-cookie': `cut=${encodeURIComponent(until + '~' + await mac(env, 'in' + until))}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${60 * DAY}${url.protocol === 'https:' ? '; Secure' : ''}` }) }
+async function inside(req, env) { const c = /(?:^|; )cut=([^;]+)/.exec(req.headers.get('cookie') || '')?.[1]; if (!c || !await ready(env)) return false; const [until, m] = decodeURIComponent(c).split('~'); return +until > sec() && !!m && same(m, await mac(env, 'in' + until)) }
 
 // ---------- database
 let made
@@ -42,12 +47,14 @@ async function forget(env, m) { for (let i = 0; i < m.parts; i++) await env.CLIP
 async function api(req, env, url, path) {
   const m = req.method, body = async () => { const d = await req.json().catch(() => null); if (!d || typeof d !== 'object') throw new Fail('no', 'That request was not understood'); return d }
   if (m !== 'GET' && req.headers.get('origin') !== url.origin) return bad('Wrong site', 403)
-  if (path === 'me') return json({ site: true, ready: ready(env), in: await inside(req, env), ai: !!env.AI })
-  if (path === 'login' && m === 'POST') {
-    if (!ready(env)) return bad('This site has no password set yet', 503); const who = req.headers.get('cf-connecting-ip') || 'local', t = sec()
+  if (path === 'me') return json({ site: true, ready: await ready(env), in: await inside(req, env), ai: !!env.AI })
+  if ((path === 'login' || path === 'claim') && m === 'POST') {
+    const has = await ready(env); if (path === 'login' && !has) return bad('This site has no password set yet', 503); if (path === 'claim' && (has || (env.SETUP_CODE || '').length < 24 || (env.SEAL_KEY || '').length < 24)) return bad('This site is already set up. Sign in with your password.', 409); const who = req.headers.get('cf-connecting-ip') || 'local', t = sec()
     await Q(env, 'DELETE FROM tries WHERE at<?', t - 900).run(); const n = await one(env, 'SELECT SUM(who=?) a, COUNT(*) b FROM tries', who); if (n.a >= 8 || n.b >= 60) return bad('Too many tries. Wait 15 minutes.', 429)
-    if (!await same(String((await body()).password || ''), env.OWNER_PASSWORD)) { await Q(env, 'INSERT INTO tries VALUES(?,?)', who, t).run(); return bad('That password is not right', 401) }
-    const until = t + 60 * DAY; return json({ ok: true }, 200, { 'set-cookie': `cut=${encodeURIComponent(until + '~' + await mac(env, 'in' + until))}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${60 * DAY}${url.protocol === 'https:' ? '; Secure' : ''}` })
+    const d = await body(), p = String(d.password || '')
+    if (path === 'claim') { if (!await same(String(d.code || ''), env.SETUP_CODE)) { await Q(env, 'INSERT INTO tries VALUES(?,?)', who, t).run(); return bad('That setup link is not right', 401) } if (p.length < 10 || p.length > 200) return bad('Use at least 10 characters'); const salt = rnd(16), r = await Q(env, "INSERT OR IGNORE INTO site VALUES('pass',?)", salt + '~' + await print(env, salt, p)).run(); return r.meta.changes ? enter(env, url) : bad('This site is already set up. Sign in with your password.', 409) }
+    if (!await right(env, p)) { await Q(env, 'INSERT INTO tries VALUES(?,?)', who, t).run(); return bad('That password is not right', 401) }
+    return enter(env, url)
   }
   if (path === 'logout' && m === 'POST') return json({ ok: true }, 200, { 'set-cookie': 'cut=; Path=/; Max-Age=0' })
   if (!await inside(req, env)) return bad('Sign in first', 401)

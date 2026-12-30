@@ -32,17 +32,15 @@ Everything except posting by itself. In the repository: Settings, Pages, Source 
 Needs a free Cloudflare account. From this folder:
 
     npm i -g wrangler
-    ./build.sh
-    wrangler deploy                          # makes the database and clip storage by itself
-    wrangler secret put OWNER_PASSWORD       # at least 10 characters, this opens the site
-    wrangler secret put SEAL_KEY             # at least 24 random characters, encrypts the sign-ins
+    CLOUDFLARE_API_TOKEN=... ./deploy.sh
 
-Then open the address it prints, sign in, and follow the steps under Accounts. Never commit the two secrets.
+The first run makes the database, storage and secrets, then prints a one-time setup link where the owner picks a password. Run it again to update the site; sign-ins and planned posts stay. The token needs Edit on Workers Scripts, Workers KV Storage, D1 and Workers AI, and Read on Account Settings.
 
 ## Tests
     WRANGLER=$(which wrangler) node tests/server.mjs    # posting, crashes, duplicates, security, with stand-in platforms
     WRANGLER=$(which wrangler) node tests/site.js       # the whole journey in a browser (needs Playwright, run build.sh first)
     TF=<transformers.web.min.js 4.3.2> node tests/pages.js   # the free website as GitHub serves it
+    WRANGLER=$(which wrangler) node tests/setup.js      # first visit and password
     node tests/timing.mjs
     python3 tests/serve.py & node tests/t1.js run       # also: edit, dl, resume
 

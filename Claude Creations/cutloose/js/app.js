@@ -138,14 +138,21 @@ function shelf() {
 }
 
 function locked() {
+  if (!site.ready && code) return claim()
   const pw = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', 'aria-label': 'Password', placeholder: 'Your password' }), b = h('button.btn.red.big', { type: 'submit' }, 'Open Cutloose')
-  const [el, stop] = hero(h('div', h('h1', 'Your clip studio is locked'), h('p', site.ready ? 'Type your password to get in.' : 'This site has no password yet. Add OWNER_PASSWORD and SEAL_KEY on the server first.')), h('div.cta', site.ready && h('form.paste', { onsubmit: async e => { e.preventDefault(); b.disabled = true; try { await api('POST', 'login', { password: pw.value }); await hello(); route(); resume() } catch (x) { toast(x.message, true); b.disabled = false; pw.select() } } }, pw, b))); main.replaceChildren(el); return stop
+  const [el, stop] = hero(h('div', h('h1', 'Your clip studio is locked'), h('p', site.ready ? 'Type your password to get in.' : 'This site is not set up yet. Open the setup link you were given.')), h('div.cta', site.ready && h('form.paste', { onsubmit: async e => { e.preventDefault(); b.disabled = true; try { await api('POST', 'login', { password: pw.value }); await hello(); route(); resume() } catch (x) { toast(x.message, true); b.disabled = false; pw.select() } } }, pw, b))); main.replaceChildren(el); return stop
+}
+function claim() {
+  const pw = h('input', { type: 'password', id: 'pw', autocomplete: 'new-password', 'aria-label': 'New password', placeholder: 'At least 10 characters' }), b = h('button.btn.red.big', { type: 'submit' }, 'Save and open')
+  const [el, stop] = hero(h('div', h('h1', 'Choose your password'), h('p', 'This studio is only for you. Pick a password you will remember. It opens the site on any device.')), h('div.cta', h('form.paste', { onsubmit: async e => { e.preventDefault(); if (pw.value.length < 10) return toast('Use at least 10 characters.', true); b.disabled = true; try { await api('POST', 'claim', { code, password: pw.value }); code = ''; await hello(); route(); resume(); toast('You are in. Next, connect your accounts.') } catch (x) { toast(x.message, true); b.disabled = false; if (x.status === 409) { await hello(); route() } } } }, pw, b))); main.replaceChildren(el); return stop
 }
 document.addEventListener('locked', () => { if (!S.job) route() })
 
 // ---------- moving between screens
 export const go = r => { history.pushState(null, '', '#' + r); route() }
+let code = ''
 export function route() {
+  if (location.hash.startsWith('#setup=')) { code = location.hash.slice(7); history.replaceState(null, '', '#home') }
   if (location.hash.startsWith('#go=')) { try { typed = decodeURIComponent(location.hash.slice(4)).slice(0, 500); landed = true } catch { } history.replaceState(null, '', '#home') }
   const r = location.hash.slice(1) || 'home', name = r.startsWith('clip-') ? 'clip' : ['clips', 'planner'].includes(r) ? r : r.split('?')[0] === 'accounts' ? 'accounts' : 'home', same = view === r; view = r; leave?.(); leave = null; if (site.on && !site.in) { document.documentElement.dataset.view = 'home'; leave = locked(); return }
   document.documentElement.dataset.view = name === 'home' && S.job ? 'run' : name; const tab = name === 'clip' ? 'clips' : name
