@@ -1,6 +1,6 @@
 // Runs the whole job in order and reports progress. Speech and faces run in workers so the page stays smooth.
 import { open, hear, skim, frames, trim } from './media.js'
-import { find } from './screen.js'
+import { find, phone } from './screen.js'
 import { signals, pick, direct, plain, around, peek, sentences, join, same } from './brain.js'
 
 class Ear {
@@ -27,7 +27,8 @@ export async function run(file, o, on, signal) {
   const N = (navigator.hardwareConcurrency || 4) >= 6 && !/Mobi|Android/i.test(navigator.userAgent) && m.dur > 90 ? 2 : 1, ears = Array.from({ length: N }, (_, i) => new Ear(i ? null : v => { load = v; if (load < 1) on('model', v, 'Getting the speech model ready') })), stop = () => ears.forEach(e => e.end())
   signal?.addEventListener('abort', stop, { once: true })
   try {
-    for (const e of ears) e.ask({ do: 'warm' }).catch(() => { })
+    // phones close a page that holds too much, so there the models take turns instead of loading together
+    const lean = !!phone(), blink = () => { if (lean) { eye?.end(); eye = null } }; if (!lean) for (const e of ears) e.ask({ do: 'warm' }).catch(() => { })
     // look
     const E = new Edges(); let prev = null, pt = 0
     await skim(m, async (cv, t, i, n) => {
@@ -39,7 +40,7 @@ export async function run(file, o, on, signal) {
       P.shots.push({ t, m: d / (G.length / 3) / Math.sqrt(Math.max(.3, t - pt)), l: l / G.length, d: ed / (G.length / 5), f }); pt = t; on('look', (i + 1) / n, 'Watching the picture', { thumb: th, t })
     }, signal)
     const F = P.shots.filter(s => s.f); P.cam = m.w > m.h ? facecam(F.map(s => s.f), E) : null; const rate = F.length ? F.filter(s => s.f.length).length / F.length : 0
-    P.kind = P.cam ? 'gameplay' : rate > .4 ? 'talking' : 'other'; lap('look')
+    P.kind = P.cam ? 'gameplay' : rate > .4 ? 'talking' : 'other'; blink(); lap('look')
     // hear
     const snd = await hear(m, p => on('sound', p, 'Listening to the sound'), signal); if (o.rec && snd.env.every(v => v < -60)) throw new Error('That recording has no sound, so there is nothing to listen to. Record it again and check that you can hear the video while it plays.'); P.env = [...snd.env].map((v, i) => i / 10 < A || i / 10 > B ? -70 : +v.toFixed(1)); on('sound', 1, '', { env: P.env }); lap('sound')
     if (!snd.silent) {
@@ -47,7 +48,7 @@ export async function run(file, o, on, signal) {
       await Promise.all(ears.map(async e => { while (at < J.length) { const i = at++, [a, b] = J[i], q = snd.pcm.slice(Math.round(a * 16000), Math.round(b * 16000)); signal?.throwIfAborted(); const key = a.toFixed(1); R[i] = o.have?.[key] ?? await e.ask({ do: 'hear', pcm: q, at: a, lang: o.lang || '' }, [q.buffer]); done += b - a; on('words', Math.min(1, done / J.reduce((s, [x, y]) => s + y - x, 0)), 'Writing down every word', { said: R[i], key }) } }))
       P.words = R.flat().filter(w => w && P.env.slice(Math.max(0, Math.floor(w.s * 10) - 1), Math.ceil(w.e * 10) + 2).some(v => v > -47))
     }
-    lap('words'); on('pick', 0, 'Picking the moments'); const sg = signals(P); P.interest = sg.interest.map(v => +v.toFixed(2))
+    if (lean) stop(); lap('words'); on('pick', 0, 'Picking the moments'); const sg = signals(P); P.interest = sg.interest.map(v => +v.toFixed(2))
     let C = [], by = 'measured', note = ''
     if (o.ask && P.words.length > 12) try { on('pick', .1, who + ' is reading the transcript'); C = await direct(o.ask, P, sg, o, p => on('pick', .1 + p * .8, who + ' is reading the transcript'), signal); if (C.length) by = who } catch (e) { if (signal?.aborted) throw e; note = e?.code === 'rate_limited' ? who + ' is busy, so clips were picked by measurement alone.' : e?.code === 'not_granted' ? who + ' was not allowed on this page, so clips were picked by measurement alone.' : /allowance/.test(e?.message) ? e.message + ' Clips were picked by measurement alone.' : who + ' did not answer, so clips were picked by measurement alone.' }
     // measured picks fill in what Claude skipped, such as moments with no speech
@@ -58,7 +59,7 @@ export async function run(file, o, on, signal) {
     C = C.filter(c => c.marked || c.score >= o.min || c.copy).sort((a, b) => b.score - a.score); if (o.most) { let n = C.filter(c => c.marked).length; C = C.filter(c => c.marked || n++ < o.most) }
     lap('pick'); const clips = C.map((c, i) => build(P, c, o, i))
     for (let i = 0; i < clips.length; i++) { signal?.throwIfAborted(); on('frame', i / clips.length, 'Framing each clip'); await track(m, clips[i], P); on('frame', (i + 1) / clips.length, 'Framing each clip', { clip: clips[i] }) }
-    lap('all'); return { P, clips, by, note, media: m }
+    blink(); lap('all'); return { P, clips, by, note, media: m }
   } finally { signal?.removeEventListener('abort', stop); stop() }
 }
 export function build(P, c, o, i = 0) {

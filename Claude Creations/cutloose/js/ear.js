@@ -3,6 +3,7 @@ import * as ort from '../lib/ort.mjs'
 const base = new URL('../', self.location.href).href
 ort.env.wasm.wasmPaths = { wasm: base + 'lib/ort-wasm-simd-threaded.wasm' }; ort.env.wasm.numThreads = 1
 let asr, eye
+const lean = /iPhone|iPad|Android|Mobi/i.test(navigator.userAgent)
 const SIZE = 91e6; let got = 0
 // Big files sit next to the page when the host has room for them. On a small host they come from their free public homes, and are kept for next time.
 const FAR = { 'model/encoder-0.bin': 'encoder_model', 'model/decoder-0.bin': 'decoder_model_merged' }, HUB = 'https://huggingface.co/onnx-community/whisper-base_timestamped/resolve/608c49e61301901684bc36cac8f74b95ff6b5a8e/onnx/'
@@ -23,7 +24,7 @@ async function bytes(paths) {
 }
 async function loadAsr() {
   const T = await engine(), { env } = T
-  const [enc, dec] = await Promise.all([bytes(['model/encoder-0.bin']), bytes(['model/decoder-0.bin', 'model/decoder-1.bin', 'model/decoder-2.bin'])])
+  let [enc, dec] = await Promise.all([bytes(['model/encoder-0.bin']), bytes(['model/decoder-0.bin', 'model/decoder-1.bin', 'model/decoder-2.bin'])])
   const real = self.fetch.bind(self), js = async n => (await real(base + 'model/' + n + '.json')).json()
   env.allowRemoteModels = false; env.allowLocalModels = true; env.localModelPath = base + 'model/'; env.useBrowserCache = false
   env.backends.onnx.wasm.wasmPaths = ort.env.wasm.wasmPaths; env.backends.onnx.wasm.numThreads = 1
@@ -32,7 +33,7 @@ async function loadAsr() {
     if (b) return new Response(o?.method === 'HEAD' ? null : b, { headers: { 'content-length': b.size } })
     return s.includes('/model/w/') ? real(s.replace('/model/w/', '/model/'), o) : real(u, o)
   }
-  const p = await T.pipeline('automatic-speech-recognition', 'w', { dtype: 'q8', device: 'wasm' }); self.fetch = real
+  const p = await T.pipeline('automatic-speech-recognition', 'w', { dtype: 'q8', device: 'wasm', ...(lean ? { session_options: { enableCpuMemArena: false, enableMemPattern: false } } : {}) }); env.fetch = self.fetch = real; enc = dec = null      // the engine has its own copy now
   const fe = new T.WhisperFeatureExtractor(await js('preprocessor_config')), f = a => fe._call(a); f.feature_extractor = fe
   p.processor = f; p.tokenizer = new T.WhisperTokenizer(await js('tokenizer'), await js('tokenizer_config'))
   return p
