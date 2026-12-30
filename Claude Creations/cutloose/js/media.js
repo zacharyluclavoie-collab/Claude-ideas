@@ -5,8 +5,13 @@ const ch = new MessageChannel(), wait = []; ch.port1.onmessage = () => wait.shif
 export const rest = () => new Promise(r => { wait.push(r); ch.port2.postMessage(0) })   // lets the page breathe, and is not slowed down in a background tab
 
 // Keeps one part of the picture and treats it as the whole video from then on.
-export function trim(m, box) { if (!box || m.box) return m; const [x, y, w, h] = box, W = m.w, H = m.h; m.box = { left: Math.round(x * W), top: Math.round(y * H), width: Math.floor(w * W / 2) * 2, height: Math.floor(h * H / 2) * 2 }; m.w = m.box.width; m.h = m.box.height; return m }
-const cut = m => m.box ? { crop: m.box } : {}
+export function trim(m, box) { if (!box || m.box) return m; const [x, y, w, h] = box, W = m.w, H = m.h; m.full = [W, H]; m.box = { left: Math.round(x * W), top: Math.round(y * H), width: Math.floor(w * W / 2) * 2, height: Math.floor(h * H / 2) * 2 }; m.w = m.box.width; m.h = m.box.height; return m }
+// Safari ignores a crop asked for while decoding, so the whole picture is drawn first and the part is cut from that.
+async function* pictures(m, times, w = m.w, h = m.h, poolSize = 3) {
+  if (!m.box) { yield* new M.CanvasSink(m.v, { width: w, height: h, fit: 'fill', poolSize }).canvasesAtTimestamps(times); return }
+  const kx = w / m.w, ky = h / m.h, b = m.box, sink = new M.CanvasSink(m.v, { width: Math.round(m.full[0] * kx), height: Math.round(m.full[1] * ky), fit: 'fill', poolSize: 2 }), pool = Array.from({ length: poolSize }, () => new OffscreenCanvas(w, h)); let i = 0
+  for await (const f of sink.canvasesAtTimestamps(times)) { if (!f) { yield f; continue } const c = pool[i++ % poolSize]; c.getContext('2d', { willReadFrequently: w < 600 }).drawImage(f.canvas, b.left * kx, b.top * ky, w, h, 0, 0, w, h); yield { ...f, canvas: c } }
+}
 
 export async function open(file, box) {
   const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS })
@@ -57,13 +62,12 @@ export async function skim(m, onFrame, signal) {
   const step = Math.max(.5, m.dur / 420), ps = new M.EncodedPacketSink(m.v), at = []
   for (let t = 0; t < m.dur; t += step) { signal?.throwIfAborted(); const k = await ps.getKeyPacket(t, { metadataOnly: true }); if (k && k.timestamp !== at.at(-1)) at.push(k.timestamp) }
   if (at.length < 24 && m.dur < 400) { at.length = 0; for (let t = 0; t < m.dur; t += Math.max(.5, m.dur / 60)) at.push(t) }
-  const w = 320, h = Math.round(320 * m.h / m.w / 2) * 2, sink = new M.CanvasSink(m.v, { ...cut(m), width: w, height: h, fit: 'fill', poolSize: 2 }); let i = 0
-  for await (const f of sink.canvasesAtTimestamps(at)) { signal?.throwIfAborted(); if (f) await onFrame(f.canvas, at[i], i, at.length); i++ }
+  const w = 320, h = Math.round(320 * m.h / m.w / 2) * 2; let i = 0
+  for await (const f of pictures(m, at, w, h, 2)) { signal?.throwIfAborted(); if (f) await onFrame(f.canvas, at[i], i, at.length); i++ }
 }
 
 export async function* frames(m, times, w) {
-  const sink = new M.CanvasSink(m.v, w ? { ...cut(m), width: w, height: Math.round(w * m.h / m.w / 2) * 2, fit: 'fill', poolSize: 2 } : { ...cut(m), poolSize: 3 })
-  for await (const f of sink.canvasesAtTimestamps(times)) yield f
+  yield* w ? pictures(m, times, w, Math.round(w * m.h / m.w / 2) * 2, 2) : pictures(m, times)
 }
 
 export async function pcm(m, a, b) {

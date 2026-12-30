@@ -42,6 +42,7 @@ The first run makes the database, storage and secrets, then prints a one-time se
     TF=<transformers.web.min.js 4.3.2> node tests/pages.js   # the free website as GitHub serves it
     WRANGLER=$(which wrangler) node tests/setup.js      # first visit and password
     WAY=tall node tests/phone.js                       # a link on a phone, by screen recording (also WAY=wide)
+    FILE=recording.mp4 node tests/webkit.mjs             # the same in Safari's engine; make the recording with KEEP=recording.mp4 node tests/phone.js
     node tests/timing.mjs
     python3 tests/serve.py & node tests/t1.js run       # also: edit, dl, resume
 

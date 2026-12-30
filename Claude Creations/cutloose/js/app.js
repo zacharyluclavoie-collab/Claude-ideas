@@ -131,7 +131,7 @@ async function begin(job, quiet) {
     const v = { id: job.id, type: 'video', title: job.o.title, made: Date.now(), dur: r.P.dur, w: r.P.w, h: r.P.h, kind: r.P.kind, cam: r.P.cam, by: r.by, box: r.P.box, credit: job.o.credit || '' }
     S.media.set(v.id, Promise.resolve({ file: job.file, url: URL.createObjectURL(job.file), media: r.media })); await kv.set('proj:' + v.id, r.P); const kept = await kv.set('file:' + v.id, job.file)
     for (const c of r.clips) { c.type = 'clip'; c.pid = v.id; c.rev = 0; c.made = v.made; c.thumb = await thumb(r.media, c).catch(() => ''); put(c) } put(v)
-    S.job = null; await kv.del(PENDING); pick = v.id; toast(`${many(r.clips.length, 'clip')} found in ${clock((performance.now() - job.t0) / 1000)}`); if (r.note) toast(r.note, true); if (!kept) toast('This device had no room to keep the video, so download your clips before closing the page.', true); location.hash = '#clips'; if (job.o.auto) send(clips().filter(c => c.pid === v.id), { auto: true })
+    S.job = null; await kv.del(PENDING); pick = v.id; toast(`${many(r.clips.length, 'clip')} found in ${clock((performance.now() - job.t0) / 1000)}`); if (r.note) toast(r.note, true); if (!kept) toast('This browser could not keep a copy of the video, so download your clips before closing the page.', true); location.hash = '#clips'; if (job.o.auto) send(clips().filter(c => c.pid === v.id), { auto: true })
   } catch (e) { S.job = null; await kv.del(PENDING); if (!job.ctl.signal.aborted) { console.error(e); toast(e.message || 'Something went wrong with that video.', true) } route() } finally { lock?.release().catch(() => { }) }
 }
 function running() {
