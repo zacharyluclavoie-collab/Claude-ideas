@@ -12,7 +12,7 @@ import { link, able, watch, rescue, tidy, secs, about } from './watch.js'
 import { find } from './find.js'
 
 // The free website version. The page inside Claude points here, because Claude's viewer does not let a page watch a video.
-export const WEB = 'https://zacharyluclavoie-collab.github.io/claude-ideas/cutloose/'
+export const WEB = 'https://zacharyluclavoie-collab.github.io/'
 
 const main = $('#main'), PENDING = 'job'
 export const S = { sample: null, media: new Map(), out: new Map(), queue: [], making: null, job: null }
